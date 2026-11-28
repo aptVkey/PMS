@@ -1,6 +1,7 @@
 export const DOCUMENT_TYPES = [
   "cartao_cidadao",
   "passaporte",
+  "cartao_identificacao",
   "bilhete_identidade",
   "carta_conducao",
   "outro",
@@ -11,6 +12,7 @@ export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   cartao_cidadao: "Cartão de Cidadão",
   passaporte: "Passaporte",
+  cartao_identificacao: "Cartão de identificação",
   bilhete_identidade: "Bilhete de Identidade",
   carta_conducao: "Carta de Condução",
   outro: "Outro",

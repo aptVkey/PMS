@@ -18,6 +18,12 @@ import {
   type GuestStats,
 } from "@/lib/crm";
 import { todayISO } from "@/lib/date-utils";
+import {
+  buildCustomerProfiles,
+  buildOverview,
+  type CustomerSegment,
+} from "@/lib/crm-metrics";
+import { CrmOverview } from "./crm-overview";
 import type { GuestBooking } from "./page";
 import { GuestsTab } from "./guests-tab";
 import { GuestProfileDrawer } from "./guest-profile-drawer";
@@ -87,6 +93,19 @@ export function HospedesClient({
       unsubscribe?.();
     };
   }, [router]);
+
+  // Métricas de cliente (LTV, AOV, frequência, alojamentos, segmento).
+  const profiles = useMemo(
+    () => buildCustomerProfiles(guests, bookings, today),
+    [guests, bookings, today],
+  );
+  const overview = useMemo(
+    () => buildOverview(guests, profiles),
+    [guests, profiles],
+  );
+  const [segmentFilter, setSegmentFilter] = useState<CustomerSegment | null>(
+    null,
+  );
 
   const statsByGuest = useMemo(() => {
     const grouped = new Map<string, GuestBooking[]>();
@@ -172,7 +191,7 @@ export function HospedesClient({
     icon: typeof Users;
     badge?: number;
   }[] = [
-    { key: "hospedes", label: "Hóspedes", icon: Users },
+    { key: "hospedes", label: "Clientes", icon: Users },
     { key: "segmentos", label: "Segmentos", icon: Filter },
     {
       key: "tarefas",
@@ -188,9 +207,18 @@ export function HospedesClient({
       <div>
         <h1 className="text-[24px] font-bold text-ink">Hóspedes / CRM</h1>
         <p className="mt-1 text-body text-ink-muted">
-          Conhece os teus hóspedes, segmenta, acompanha contactos e pedidos.
+          A tua base de clientes: valor, frequência, alojamentos e contactos de
+          cada hóspede.
         </p>
       </div>
+
+      {tab === "hospedes" && (
+        <CrmOverview
+          overview={overview}
+          activeSegment={segmentFilter}
+          onSegment={setSegmentFilter}
+        />
+      )}
 
       <div className="flex flex-wrap rounded-md border border-border bg-canvas p-0.5 sm:w-fit">
         {TABS.map(({ key, label, icon: Icon, badge }) => (
@@ -219,9 +247,10 @@ export function HospedesClient({
         <GuestsTab
           guests={guests}
           bookings={bookings}
-          statsByGuest={statsByGuest}
+          profiles={profiles}
           tags={allTags}
           tagIdsByGuest={tagIdsByGuest}
+          segmentFilter={segmentFilter}
           onOpen={setOpenGuestId}
         />
       )}
@@ -260,6 +289,7 @@ export function HospedesClient({
           guest={openGuest}
           bookings={bookings.filter((b) => b.guest_id === openGuest.id)}
           stats={statsByGuest.get(openGuest.id) ?? EMPTY_STATS}
+          profile={profiles.get(openGuest.id)}
           tags={tags}
           guestTagIds={manualTagIdsByGuest.get(openGuest.id) ?? []}
           autoTags={ruleTags.filter((t) =>

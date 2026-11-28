@@ -79,7 +79,10 @@ export type Booking = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  // Check-in online: link secreto e data em que o hóspede o concluiu.
+  checkin_token?: string;
+  checkin_completed_at?: string | null;
   room?: { name: string } | null;
-  guest?: { name: string } | null;
+  guest?: { name: string; phone?: string | null } | null;
   payments?: Payment[];
 };

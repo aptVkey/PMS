@@ -78,6 +78,15 @@ export function BookingRow({
           {(booking.num_children > 0 || booking.num_infants > 0) && (
             <p className="text-[12px] text-ink-subdued">{guestBreakdown}</p>
           )}
+          <p
+            className={`mt-0.5 text-[11px] font-semibold ${
+              booking.checkin_completed_at ? "text-success" : "text-ink-subdued"
+            }`}
+          >
+            {booking.checkin_completed_at
+              ? "✓ Check-in online feito"
+              : "Check-in online por fazer"}
+          </p>
         </td>
         <td className="whitespace-nowrap px-4 py-3">
           <span

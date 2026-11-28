@@ -19,6 +19,7 @@ import {
   type RoomRatePeriod,
 } from "@/lib/pricing";
 import { PaymentsSection } from "./payments-section";
+import { CheckinSection } from "./checkin-section";
 
 import { countLabel } from "@/lib/format";
 const initialState: BookingFormState = undefined;
@@ -388,6 +389,7 @@ export function BookingFormModal({
             )}
           </form>
 
+          {booking && <CheckinSection booking={booking} />}
           {booking && <PaymentsSection booking={booking} />}
 
           <div className="ui-form-footer flex justify-end gap-3 border-t border-border pt-4">

@@ -19,7 +19,7 @@ export default async function ReservasPage() {
     fetchAll((from, to) =>
       supabase
         .from("bookings")
-        .select("*, room:rooms(name), guest:guests(name), payments(*)")
+        .select("*, room:rooms(name), guest:guests(name, phone), payments(*)")
         .order("check_in", { ascending: false })
         .order("id")
         .range(from, to),

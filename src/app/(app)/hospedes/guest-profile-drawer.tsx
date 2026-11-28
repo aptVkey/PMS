@@ -5,7 +5,9 @@ import {
   CalendarDays,
   Check,
   Loader2,
+  Crown,
   Mail,
+  MessageCircle,
   Pencil,
   Phone,
   Plus,
@@ -59,7 +61,16 @@ import {
   primaryButton,
 } from "./crm-ui";
 
-import { countLabel } from "@/lib/format";
+import { countLabel, formatCurrency, formatDecimal } from "@/lib/format";
+import {
+  CUSTOMER_SEGMENT_HINTS,
+  CUSTOMER_SEGMENT_LABELS,
+  CUSTOMER_SEGMENT_STYLES,
+  EMAIL_KIND_LABELS,
+  whatsappNumber,
+  type CustomerProfile,
+} from "@/lib/crm-metrics";
+import { CompletenessRing, initials, relativeDays } from "./guest-row";
 type DrawerTab = "resumo" | "estadias" | "interacoes" | "tarefas";
 
 const TABS: { key: DrawerTab; label: string }[] = [
@@ -69,13 +80,24 @@ const TABS: { key: DrawerTab; label: string }[] = [
   { key: "tarefas", label: "Tarefas" },
 ];
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
   return (
-    <div className="rounded-md bg-surface-1 px-3 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subdued">
+    <div className="rounded-md border border-border bg-surface-1/60 px-3 py-2.5">
+      <p className="font-mono text-[9px] font-medium uppercase tracking-[0.14em] text-ink-subdued">
         {label}
       </p>
-      <p className="mt-0.5 text-[16px] font-bold text-ink">{value}</p>
+      <p className="mt-1 text-[16px] font-semibold tracking-[-0.02em] text-ink">
+        {value}
+      </p>
+      {hint && <p className="mt-0.5 text-[11px] text-ink-subdued">{hint}</p>}
     </div>
   );
 }
@@ -84,6 +106,7 @@ export function GuestProfileDrawer({
   guest,
   bookings,
   stats,
+  profile,
   tags,
   guestTagIds,
   autoTags,
@@ -95,6 +118,7 @@ export function GuestProfileDrawer({
   guest: Guest;
   bookings: GuestBooking[];
   stats: GuestStats;
+  profile?: CustomerProfile;
   tags: CrmTag[];
   guestTagIds: string[];
   // Etiquetas calculadas por regras (só leitura).
@@ -135,18 +159,47 @@ export function GuestProfileDrawer({
       >
         <header className="flex flex-col gap-3 border-b border-border px-5 py-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="truncate text-[20px] font-bold text-ink">
-                {guest.name}
-              </h2>
-              <p className="text-[12px] text-ink-subdued">
-                {[
-                  guest.nationality,
-                  `Cliente desde ${formatDateLabel(guest.created_at.slice(0, 10))}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
+            <div className="flex min-w-0 items-start gap-3">
+              <span
+                aria-hidden
+                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-action to-aurora font-mono text-[13px] font-semibold text-on-primary"
+              >
+                {initials(guest.name)}
+                {profile?.vip && (
+                  <Crown
+                    className="absolute -right-1 -top-2 h-4 w-4 text-highlight"
+                    strokeWidth={2.5}
+                  />
+                )}
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-[20px] font-bold text-ink">
+                  {guest.name}
+                </h2>
+                {profile && (
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span
+                      title={CUSTOMER_SEGMENT_HINTS[profile.segment]}
+                      className={`rounded-pill px-2 py-0.5 text-[11px] font-semibold ${CUSTOMER_SEGMENT_STYLES[profile.segment]}`}
+                    >
+                      {CUSTOMER_SEGMENT_LABELS[profile.segment]}
+                    </span>
+                    {profile.vip && (
+                      <span className="rounded-pill bg-highlight/15 px-2 py-0.5 text-[11px] font-semibold text-highlight-ink">
+                        VIP · top 10% em LTV
+                      </span>
+                    )}
+                  </div>
+                )}
+                <p className="mt-1 text-[12px] text-ink-subdued">
+                  {[
+                    guest.nationality,
+                    `Cliente desde ${formatDateLabel(guest.created_at.slice(0, 10))}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -170,6 +223,17 @@ export function GuestProfileDrawer({
           </div>
 
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-body text-ink-muted">
+            {whatsappNumber(guest.phone) && (
+              <a
+                href={`https://wa.me/${whatsappNumber(guest.phone)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 text-success hover:underline"
+              >
+                <MessageCircle className="h-4 w-4" strokeWidth={2} />
+                WhatsApp
+              </a>
+            )}
             {guest.email && (
               <a
                 href={`mailto:${guest.email}`}
@@ -177,6 +241,11 @@ export function GuestProfileDrawer({
               >
                 <Mail className="h-4 w-4" strokeWidth={2} />
                 {guest.email}
+                {profile && profile.emailKind !== "real" && (
+                  <span className="rounded-pill bg-surface-2 px-1.5 py-0.5 text-[10px] text-ink-subdued">
+                    {EMAIL_KIND_LABELS[profile.emailKind]}
+                  </span>
+                )}
               </a>
             )}
             {guest.phone && (
@@ -226,7 +295,9 @@ export function GuestProfileDrawer({
         </nav>
 
         <div className="flex-1 overflow-y-auto px-5 py-5">
-          {tab === "resumo" && <SummaryTab guest={guest} stats={stats} />}
+          {tab === "resumo" && (
+            <SummaryTab guest={guest} stats={stats} profile={profile} />
+          )}
           {tab === "estadias" && <StaysTab bookings={bookings} />}
           {tab === "interacoes" && <InteractionsTab guestId={guest.id} />}
           {tab === "tarefas" && (
@@ -382,24 +453,141 @@ function TagEditor({
 
 // ---------- Resumo ----------
 
-function SummaryTab({ guest, stats }: { guest: Guest; stats: GuestStats }) {
+function SummaryTab({
+  guest,
+  stats,
+  profile,
+}: {
+  guest: Guest;
+  stats: GuestStats;
+  profile?: CustomerProfile;
+}) {
   const channels = Object.entries(stats.channels).sort((a, b) => b[1] - a[1]);
   const dateOrDash = (iso: string | null) => (iso ? formatDateLabel(iso) : "—");
 
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Stat label="Estadias" value={String(stats.stays)} />
-        <Stat label="Noites" value={String(stats.nights)} />
-        <Stat label="Valor em reservas" value={formatMoney(stats.value)} />
         <Stat
-          label="Ticket médio"
-          value={stats.stays > 0 ? formatMoney(stats.value / stats.stays) : "—"}
+          label="LTV"
+          value={formatCurrency(profile?.ltv ?? stats.value)}
+          hint="Total gasto"
         />
-        <Stat label="Primeira estadia" value={dateOrDash(stats.firstStay)} />
-        <Stat label="Última saída" value={dateOrDash(stats.lastStay)} />
+        <Stat
+          label="AOV"
+          value={
+            profile && profile.bookings > 0 ? formatCurrency(profile.aov) : "—"
+          }
+          hint="Valor médio por reserva"
+        />
+        <Stat
+          label="Frequência"
+          value={
+            profile && profile.bookings > 0
+              ? `${formatDecimal(profile.frequencyPerYear, 1)}/ano`
+              : "—"
+          }
+          hint={
+            profile?.avgDaysBetween != null
+              ? `Volta a cada ${profile.avgDaysBetween} dias`
+              : "Reservas por ano"
+          }
+        />
+        <Stat
+          label="Reservas"
+          value={String(profile?.bookings ?? stats.stays)}
+          hint={
+            profile && profile.cancelled > 0
+              ? `+ ${profile.cancelled} ${profile.cancelled === 1 ? "cancelada" : "canceladas"}`
+              : undefined
+          }
+        />
+        <Stat
+          label="Noites"
+          value={String(stats.nights)}
+          hint={
+            profile && profile.bookings > 0
+              ? `${formatDecimal(profile.avgNights, 1)} por estadia`
+              : undefined
+          }
+        />
+        <Stat
+          label="Cliente desde"
+          value={dateOrDash(stats.firstStay)}
+          hint="Primeira estadia"
+        />
+        <Stat
+          label="Última saída"
+          value={dateOrDash(stats.lastStay)}
+          hint={relativeDays(profile?.daysSinceLastStay ?? null) || undefined}
+        />
         <Stat label="Próxima entrada" value={dateOrDash(stats.nextStay)} />
       </div>
+
+      {profile && profile.properties.length > 0 && (
+        <section>
+          <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-subdued">
+            Alojamentos onde ficou
+          </h3>
+          <ul className="mt-3 flex flex-col gap-3">
+            {profile.properties.map((property, index) => (
+              <li
+                key={property.name}
+                className="rounded-md border border-border p-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-body font-semibold text-ink">
+                      {property.name}
+                    </p>
+                    <p className="text-[12px] text-ink-subdued">
+                      {countLabel(property.stays, "estadia", "estadias")} ·{" "}
+                      {countLabel(property.nights, "noite", "noites")}
+                      {property.units.length > 0 &&
+                        ` · ${property.units.join(", ")}`}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-ink">
+                    {formatCurrency(property.value)}
+                  </p>
+                </div>
+                <div className="mt-2 h-1 w-full rounded-pill bg-surface-1">
+                  <div
+                    className="nx-bar h-full rounded-pill bg-action"
+                    style={{
+                      width: `${profile.ltv > 0 ? (property.value / profile.ltv) * 100 : 0}%`,
+                      animationDelay: `${index * 70}ms`,
+                    }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {profile && (
+        <section className="rounded-md border border-border p-3">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-subdued">
+              Perfil do cliente
+            </h3>
+            <CompletenessRing score={profile.completeness.score} />
+          </div>
+          {profile.completeness.missing.length > 0 ? (
+            <p className="mt-2 text-[12px] text-ink-muted">
+              Em falta:{" "}
+              <span className="text-ink">
+                {profile.completeness.missing.join(", ")}
+              </span>
+              . Completa a ficha em{" "}
+              <span className="font-semibold">Editar</span>.
+            </p>
+          ) : (
+            <p className="mt-2 text-[12px] text-success">Perfil completo.</p>
+          )}
+        </section>
+      )}
 
       {channels.length > 0 && (
         <section>
