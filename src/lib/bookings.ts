@@ -19,7 +19,7 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
 export const BOOKING_STATUS_STYLES: Record<BookingStatus, string> = {
   pendente: "bg-highlight text-highlight-ink",
   confirmada: "bg-surface-2 text-primary",
-  em_curso: "bg-action/10 text-action",
+  em_curso: "bg-aurora/15 text-aurora",
   concluida: "bg-success/10 text-success",
   cancelada: "bg-error/10 text-error",
 };

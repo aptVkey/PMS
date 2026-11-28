@@ -26,6 +26,7 @@ import { CleaningTaskTimer } from "./cleaning-task-timer";
 import { CleaningChecklistModal } from "./cleaning-checklist-modal";
 import { ModalPortal } from "@/components/modal-portal";
 
+import { plural } from "@/lib/format";
 const STATUS_DOT: Record<CleaningStatus, string> = {
   pendente: "bg-highlight",
   em_curso: "bg-action",
@@ -172,7 +173,9 @@ export function CleaningTaskRow({
               Checklist
             </span>
             <span className="flex items-center gap-1 text-ink-muted">
-              {progress ? `${progress.done}/${progress.total} itens` : "Abrir"}
+              {progress
+                ? `${progress.done}/${progress.total} ${plural(progress.total, "item", "itens")}`
+                : "Abrir"}
               <ChevronRight className="h-4 w-4" strokeWidth={2} />
             </span>
           </span>

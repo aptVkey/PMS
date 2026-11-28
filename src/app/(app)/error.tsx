@@ -17,7 +17,7 @@ export default function AppError({
       <p className="mt-8 font-mono text-[10px] uppercase tracking-[0.18em] text-error">
         Erro · {error.digest ?? "inesperado"}
       </p>
-      <h1 className="mt-3 text-ink">Algo correu mal nesta página.</h1>
+      <h1 className="mt-3 text-ink">Algo correu mal nesta página</h1>
       <p className="mt-3 max-w-md text-body text-ink-muted">
         Os teus dados estão seguros. Tenta carregar outra vez; se continuar,
         envia-nos o código acima.

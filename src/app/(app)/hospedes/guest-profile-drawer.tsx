@@ -59,6 +59,7 @@ import {
   primaryButton,
 } from "./crm-ui";
 
+import { countLabel } from "@/lib/format";
 type DrawerTab = "resumo" | "estadias" | "interacoes" | "tarefas";
 
 const TABS: { key: DrawerTab; label: string }[] = [
@@ -482,7 +483,11 @@ function StaysTab({ bookings }: { bookings: GuestBooking[] }) {
               <p className="flex items-center gap-1.5 text-[12px] text-ink-subdued">
                 <CalendarDays className="h-3.5 w-3.5" strokeWidth={2} />
                 {formatDateLabel(b.check_in)} → {formatDateLabel(b.check_out)} ·{" "}
-                {diffDaysISO(b.check_in, b.check_out)} noites
+                {countLabel(
+                  diffDaysISO(b.check_in, b.check_out),
+                  "noite",
+                  "noites",
+                )}
               </p>
             </div>
             <span

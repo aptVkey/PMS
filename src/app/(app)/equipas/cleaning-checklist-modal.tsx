@@ -15,6 +15,7 @@ import { formatDateLabel } from "@/lib/date-utils";
 import { setCleaningItemChecked, startCleaningTask } from "./cleaning-actions";
 import { CleaningTaskTimer } from "./cleaning-task-timer";
 
+import { formatCurrency, plural } from "@/lib/format";
 export function CleaningChecklistModal({
   task,
   staffNames,
@@ -192,7 +193,8 @@ export function CleaningChecklistModal({
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
           <div className="flex-1">
             <p className="text-body font-semibold">
-              {done} de {total} tarefas concluídas
+              {done} de {total}{" "}
+              {plural(total, "tarefa concluída", "tarefas concluídas")}
             </p>
             <div
               role="progressbar"
@@ -316,8 +318,9 @@ export function CleaningChecklistModal({
               </p>
               {task.result && (
                 <p>
-                  Valor registado: {Number(task.result.hourly_rate).toFixed(2)}{" "}
-                  €/hora · Responsável: {task.result.staff_name}
+                  Valor registado:{" "}
+                  {formatCurrency(Number(task.result.hourly_rate))}/hora ·
+                  Responsável: {task.result.staff_name}
                 </p>
               )}
             </div>

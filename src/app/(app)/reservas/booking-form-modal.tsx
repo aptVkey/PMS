@@ -20,6 +20,7 @@ import {
 } from "@/lib/pricing";
 import { PaymentsSection } from "./payments-section";
 
+import { countLabel } from "@/lib/format";
 const initialState: BookingFormState = undefined;
 
 const inputClasses =
@@ -222,7 +223,7 @@ export function BookingFormModal({
                   >
                     {nights} {nights === 1 ? "noite" : "noites"}
                     {belowMinStay
-                      ? ` · Estadia mínima de ${applicableMinStay} noites`
+                      ? ` · Estadia mínima de ${countLabel(applicableMinStay, "noite", "noites")}`
                       : ""}
                   </p>
                 )}

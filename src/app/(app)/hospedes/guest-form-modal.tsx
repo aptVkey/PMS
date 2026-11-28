@@ -10,6 +10,7 @@ import {
   type Booking,
 } from "@/lib/bookings";
 
+import { formatCurrency } from "@/lib/format";
 const initialState: GuestFormState = undefined;
 
 const inputClasses =
@@ -206,7 +207,7 @@ export function GuestFormModal({
                   <p className="text-[12px] text-ink-subdued">Valor médio</p>
                   <p className="text-body font-bold text-ink">
                     {guest.avg_spent > 0
-                      ? `${guest.avg_spent.toFixed(2)} €`
+                      ? formatCurrency(guest.avg_spent)
                       : "—"}
                   </p>
                 </div>
@@ -214,7 +215,7 @@ export function GuestFormModal({
                   <p className="text-[12px] text-ink-subdued">Total gasto</p>
                   <p className="text-body font-bold text-ink">
                     {guest.total_spent > 0
-                      ? `${guest.total_spent.toFixed(2)} €`
+                      ? formatCurrency(guest.total_spent)
                       : "—"}
                   </p>
                 </div>
@@ -261,7 +262,7 @@ export function GuestFormModal({
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-ink-muted">
-                          {booking.total_amount.toFixed(2)} €
+                          {formatCurrency(booking.total_amount)}
                         </span>
                         <span
                           className={`rounded-pill px-2 py-0.5 text-[12px] font-semibold ${BOOKING_STATUS_STYLES[booking.status]}`}

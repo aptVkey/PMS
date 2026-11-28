@@ -194,9 +194,7 @@ export default async function DashboardPage() {
             <span className="nx-live !h-1.5 !w-1.5" />
             Centro de operações
           </p>
-          <h1 className="text-[24px] font-bold text-ink">
-            Visão geral<span className="text-action">.</span>
-          </h1>
+          <h1 className="text-[24px] font-bold text-ink">Visão geral</h1>
           <p className="mt-1 text-body text-ink-muted">
             Reservas, equipa e alojamentos num só ecrã.{" "}
             <span className="text-ink">Cada noite conta.</span>

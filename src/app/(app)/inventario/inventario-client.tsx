@@ -20,7 +20,7 @@ const selectClasses =
   "min-h-11 rounded-md border border-border bg-canvas px-3 text-body text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2";
 
 const DISTRIBUTION_COLORS = [
-  "bg-primary",
+  "bg-aurora",
   "bg-action",
   "bg-success",
   "bg-highlight",

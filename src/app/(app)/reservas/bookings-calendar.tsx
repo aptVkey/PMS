@@ -31,7 +31,7 @@ const ROW_HEIGHT = 52;
 const BAR_STYLES: Record<BookingStatus, string> = {
   pendente: "bg-highlight text-highlight-ink",
   confirmada: "bg-action text-on-primary",
-  em_curso: "bg-primary text-on-primary",
+  em_curso: "bg-aurora text-on-primary",
   concluida: "bg-success text-on-primary",
   cancelada: "bg-ink-subdued text-on-primary line-through opacity-60",
 };

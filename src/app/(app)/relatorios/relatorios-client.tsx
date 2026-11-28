@@ -48,8 +48,14 @@ import { BreakdownList } from "@/components/breakdown-list";
 import { WorldMap } from "@/components/world-map";
 import { NATIONALITY_TO_MAP_NAME } from "@/lib/geo";
 
+import {
+  countLabel,
+  formatDecimal,
+  formatNumber,
+  formatPercent,
+} from "@/lib/format";
 const CHANNEL_COLORS = [
-  "bg-primary",
+  "bg-aurora",
   "bg-action",
   "bg-success",
   "bg-highlight",
@@ -143,16 +149,21 @@ export function RelatoriosClient({
       occupancyRate,
       previous.occupancyRate,
       hasBase,
-      (v) => `${(v * 100).toFixed(1)}%`,
+      (v) => formatPercent(v * 100),
       "pp",
     ),
     bookings: buildComparison(
       metrics.bookingCount,
       previous.bookingCount,
       hasBase,
-      String,
+      formatNumber,
     ),
-    guests: buildComparison(metrics.guests, previous.guests, hasBase, String),
+    guests: buildComparison(
+      metrics.guests,
+      previous.guests,
+      hasBase,
+      formatNumber,
+    ),
     adr: buildComparison(adr, previous.adr, hasBase, money),
     revPar: buildComparison(revPar, previous.revPar, hasBase, money),
     trevPar: buildComparison(trevPar, previous.trevPar, hasBase, money),
@@ -160,13 +171,13 @@ export function RelatoriosClient({
       roomNights,
       previous.roomNights,
       hasBase,
-      String,
+      formatNumber,
     ),
     alos: buildComparison(
       avgLengthOfStay,
       previous.avgLengthOfStay,
       hasBase,
-      (v) => `${v.toFixed(1)} noites`,
+      (v) => `${formatDecimal(v)} noites`,
     ),
     avgBooking: buildComparison(
       avgBookingValue,
@@ -397,22 +408,26 @@ export function RelatoriosClient({
         />
         <KpiCard
           label="Taxa de ocupação"
-          value={`${Math.round(occupancyRate * 100)}%`}
+          value={formatPercent(occupancyRate * 100)}
           icon={BedDouble}
-          hint={`${roomNights} noites ocupadas`}
+          hint={`${countLabel(roomNights, "noite ocupada", "noites ocupadas")}`}
           comparison={compare.occupancy}
         />
         <KpiCard
           label="Reservas"
-          value={String(activeBookings.length)}
+          value={formatNumber(activeBookings.length)}
           icon={Calendar}
           comparison={compare.bookings}
         />
         <KpiCard
           label="Hóspedes"
-          value={String(guestStats.totalPeople)}
+          value={formatNumber(guestStats.totalPeople)}
           icon={Users}
-          hint={`${guestStats.repeat} hóspedes recorrentes`}
+          hint={countLabel(
+            guestStats.repeat,
+            "hóspede recorrente",
+            "hóspedes recorrentes",
+          )}
           comparison={compare.guests}
         />
       </div>
@@ -448,14 +463,14 @@ export function RelatoriosClient({
           />
           <KpiCard
             label="Room nights"
-            value={String(roomNights)}
+            value={formatNumber(roomNights)}
             icon={Moon}
-            hint={`de ${availableNights} disponíveis`}
+            hint={`de ${formatNumber(availableNights)} disponíveis`}
             comparison={compare.roomNights}
           />
           <KpiCard
             label="Duração média de estadia"
-            value={`${avgLengthOfStay.toFixed(1)} noites`}
+            value={`${formatDecimal(avgLengthOfStay)} noites`}
             icon={CalendarRange}
             comparison={compare.alos}
           />
@@ -514,13 +529,13 @@ export function RelatoriosClient({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <KpiCard
               label="Limpeza concluída"
-              value={String(cleaningStats.count)}
+              value={formatNumber(cleaningStats.count)}
               icon={Sparkles}
               hint={`${formatHours(cleaningStats.totalHours)} · ${formatCurrency(cleaningStats.totalCost)}`}
             />
             <KpiCard
               label="Manutenção resolvida"
-              value={String(maintenanceStats.count)}
+              value={formatNumber(maintenanceStats.count)}
               icon={Wrench}
               hint={`${formatHours(maintenanceStats.totalHours)} · ${formatCurrency(maintenanceStats.totalCost)}`}
             />
@@ -600,7 +615,7 @@ function PerformanceTable({
                   </td>
                   {showOccupancy && (
                     <td className="px-3 py-2 text-right text-ink-muted">
-                      {Math.round((row.occupancy ?? 0) * 100)}%
+                      {formatPercent((row.occupancy ?? 0) * 100)}
                     </td>
                   )}
                   <td className="px-3 py-2 text-right text-ink-muted">
@@ -615,7 +630,7 @@ function PerformanceTable({
                     </td>
                   )}
                   <td className="py-2 pl-3 text-right text-ink-muted">
-                    {row.alos.toFixed(1)} noites
+                    {formatDecimal(row.alos)} noites
                   </td>
                 </tr>
               ))}

@@ -160,9 +160,7 @@ export function elapsedHours(
   return Math.max(0, ms / 3_600_000);
 }
 
-export function formatCurrency(value: number): string {
-  return `${value.toFixed(2).replace(".", ",")} €`;
-}
+export { formatCurrency } from "@/lib/format";
 
 export function formatHours(hours: number): string {
   const h = Math.floor(hours);

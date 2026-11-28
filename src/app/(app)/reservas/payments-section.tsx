@@ -9,6 +9,7 @@ import {
   type Booking,
 } from "@/lib/bookings";
 
+import { formatCurrency } from "@/lib/format";
 const inputClasses =
   "min-h-10 w-full rounded-md border border-border bg-canvas px-3 text-body text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2";
 
@@ -56,12 +57,12 @@ export function PaymentsSection({ booking }: { booking: Booking }) {
           <p>
             Pago:{" "}
             <span className="font-semibold text-ink">
-              {totalPaid.toFixed(2)} €
+              {formatCurrency(totalPaid)}
             </span>{" "}
-            / {booking.total_amount.toFixed(2)} €
+            / {formatCurrency(booking.total_amount)}
           </p>
           {remaining > 0 ? (
-            <p className="text-error">Falta: {remaining.toFixed(2)} €</p>
+            <p className="text-error">Falta: {formatCurrency(remaining)}</p>
           ) : (
             <p className="text-success">Totalmente pago</p>
           )}
@@ -77,7 +78,7 @@ export function PaymentsSection({ booking }: { booking: Booking }) {
             >
               <div>
                 <span className="font-semibold text-ink">
-                  {payment.amount.toFixed(2)} €
+                  {formatCurrency(payment.amount)}
                 </span>{" "}
                 <span className="text-ink-muted">
                   · {PAYMENT_METHOD_LABELS[payment.method]} ·{" "}

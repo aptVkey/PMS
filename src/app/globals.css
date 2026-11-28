@@ -538,6 +538,10 @@ html:has(.site-theme) {
     scrollbar-color: #2b3242 transparent;
     font-feature-settings: "ss01", "cv11";
   }
+  /* O anel de foco com offset usa o fundo escuro (o Tailwind assume branco). */
+  :where(.app-ui, .ui-form-modal, .nx-brand) * {
+    --tw-ring-offset-color: var(--color-canvas);
+  }
   :is(.app-ui, .ui-form-modal) :where(option) {
     background: var(--color-canvas);
     color: var(--color-ink);
@@ -566,6 +570,66 @@ html:has(.site-theme) {
 }
 .app-ui .ui-stat {
   font-feature-settings: "tnum", "ss01";
+}
+
+/* Assinatura da marca: os títulos de página terminam num ponto de Sinal,
+   como em "Cada noite conta." */
+.app-content h1::after {
+  content: ".";
+  color: var(--color-action);
+}
+
+/* Separadores (segmented control): o ativo ganha um halo de Sinal. */
+.app-ui .ui-segmented > button {
+  transition:
+    background-color var(--duration-base),
+    color var(--duration-base),
+    box-shadow var(--duration-base);
+}
+.app-ui .ui-segmented > button.bg-surface-2 {
+  box-shadow:
+    inset 0 0 0 1px rgba(209, 254, 73, 0.22),
+    0 0 22px -8px rgba(209, 254, 73, 0.55);
+}
+
+/* Painéis: a aresta acende ligeiramente ao passar o rato. */
+.app-content :where(.rounded-lg.border.bg-canvas) {
+  transition: border-color var(--duration-base);
+}
+.app-content :where(.rounded-lg.border.bg-canvas):hover {
+  border-color: #2e3545;
+}
+
+/* Modais e gavetas: o fundo escurece com desfoque e o painel entra suave. */
+.app-ui .fixed.inset-0.bg-black\/40,
+body > .fixed.inset-0.bg-black\/40 {
+  background-color: rgba(3, 4, 7, 0.62);
+  backdrop-filter: blur(6px);
+  animation: nx-fade 220ms ease-out backwards;
+}
+.ui-form-modal,
+.fixed.inset-0 > .shadow-popover {
+  animation: nx-modal-in 360ms var(--ease-standard) backwards;
+}
+.ui-form-modal::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 24px auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(209, 254, 73, 0.6),
+    transparent
+  );
+  pointer-events: none;
+}
+.ui-form-modal {
+  position: relative;
+}
+.fixed.inset-0.justify-end > :last-child {
+  animation: nx-drawer-in 420ms var(--ease-standard) backwards;
 }
 
 /* Fundo ambiente: grelha fina + luz de aurora a derivar devagar. */
@@ -793,6 +857,23 @@ html:has(.site-theme) {
   animation: nx-draw 2.2s 300ms var(--ease-standard) forwards;
 }
 
+@keyframes nx-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nx-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.975);
+  }
+}
+@keyframes nx-drawer-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(40px);
+  }
+}
 @keyframes nx-breathe {
   0%,
   100% {
@@ -875,6 +956,9 @@ html:has(.site-theme) {
   .nx-page .grid > *,
   .nx-live::after,
   .nx-orb,
+  .ui-form-modal,
+  .fixed.inset-0 > .shadow-popover,
+  .fixed.inset-0.justify-end > :last-child,
   .nx-skeleton::after,
   .nx-nav-link[aria-current="page"]::before {
     animation: none;

@@ -15,6 +15,7 @@ import { BookingFormModal } from "./booking-form-modal";
 import { ConfirmDeleteModal } from "./confirm-delete-modal";
 import { ModalPortal } from "@/components/modal-portal";
 
+import { formatCurrency } from "@/lib/format";
 export function BookingRow({
   booking,
   rooms,
@@ -86,7 +87,7 @@ export function BookingRow({
           </span>
         </td>
         <td className="whitespace-nowrap px-4 py-3 text-body text-ink-muted">
-          {totalPaid.toFixed(2)} € / {booking.total_amount.toFixed(2)} €
+          {formatCurrency(totalPaid)} / {formatCurrency(booking.total_amount)}
         </td>
         <td className="whitespace-nowrap px-4 py-3">
           <div className="flex gap-2">

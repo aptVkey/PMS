@@ -8,6 +8,7 @@ import { ConfirmDeleteModal } from "./confirm-delete-modal";
 import { StockModal } from "./stock-modal";
 import { ModalPortal } from "@/components/modal-portal";
 
+import { formatCurrency } from "@/lib/format";
 export function ItemRow({ item }: { item: InventoryItem }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -42,7 +43,7 @@ export function ItemRow({ item }: { item: InventoryItem }) {
           )}
         </td>
         <td className="whitespace-nowrap px-4 py-3 text-body text-ink-muted">
-          {item.unit_cost !== null ? `${item.unit_cost.toFixed(2)} €` : "—"}
+          {item.unit_cost !== null ? formatCurrency(item.unit_cost) : "—"}
         </td>
         <td className="whitespace-nowrap px-4 py-3 text-body text-ink-muted">
           {item.supplier ?? "—"}

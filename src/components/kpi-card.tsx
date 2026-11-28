@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Minus, type LucideIcon } from "lucide-react";
 
+import { formatDecimal, formatPercent } from "@/lib/format";
 export type KpiComparison = {
   // Variação face ao período homólogo; null = sem base de comparação.
   delta: number | null;
@@ -11,7 +12,7 @@ export type KpiComparison = {
 
 function formatDelta(delta: number, unit: "%" | "pp"): string {
   const abs = Math.abs(delta);
-  return unit === "pp" ? `${abs.toFixed(1)} p.p.` : `${abs.toFixed(1)}%`;
+  return unit === "pp" ? `${formatDecimal(abs)} p.p.` : formatPercent(abs);
 }
 
 function ComparisonRow({ comparison }: { comparison: KpiComparison }) {

@@ -35,11 +35,12 @@ import { DonutChart } from "@/components/donut-chart";
 import { TransactionRow } from "./transaction-row";
 import { TransactionFormModal } from "./transaction-form-modal";
 
+import { countLabel, formatPercent } from "@/lib/format";
 const selectClasses =
   "min-h-11 rounded-md border border-border bg-canvas px-3 text-body text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2";
 
 const DISTRIBUTION_COLORS = [
-  "bg-primary",
+  "bg-aurora",
   "bg-action",
   "bg-success",
   "bg-highlight",
@@ -48,7 +49,7 @@ const DISTRIBUTION_COLORS = [
 ];
 
 const DISTRIBUTION_COLOR_VARS = [
-  "var(--color-primary)",
+  "var(--color-aurora)",
   "var(--color-action)",
   "var(--color-success)",
   "var(--color-highlight)",
@@ -358,13 +359,13 @@ export function CaixaClient({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <KpiCard
             label="Margem bruta"
-            value={grossMargin === null ? "—" : `${grossMargin.toFixed(1)}%`}
+            value={grossMargin === null ? "—" : formatPercent(grossMargin)}
             icon={Scale}
             hint={`Lucro bruto (${formatCurrency(grossProfit)}) / Entradas`}
           />
           <KpiCard
             label="Margem líquida"
-            value={profitMargin === null ? "—" : `${profitMargin.toFixed(1)}%`}
+            value={profitMargin === null ? "—" : formatPercent(profitMargin)}
             icon={Percent}
             hint={`Saldo (${formatCurrency(saldo)}) / Entradas`}
           />
@@ -387,7 +388,7 @@ export function CaixaClient({
             hint={
               opexRatio === null
                 ? "Sem entradas no período"
-                : `${opexRatio.toFixed(1)}% das entradas`
+                : `${formatPercent(opexRatio)} das entradas`
             }
           />
           <KpiCard
@@ -519,7 +520,11 @@ export function CaixaClient({
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-1 px-4 py-3 text-[13px] text-ink-muted">
               <span>
                 {pageStart + 1}–{pageStart + pageTransactions.length} de{" "}
-                {filteredTransactions.length} movimentos
+                {countLabel(
+                  filteredTransactions.length,
+                  "movimento",
+                  "movimentos",
+                )}
               </span>
               <div className="flex items-center gap-2">
                 <button

@@ -24,6 +24,7 @@ import {
 import type { Booking } from "@/lib/bookings";
 import { formatDateLabel, todayISO } from "@/lib/date-utils";
 
+import { countLabel } from "@/lib/format";
 const initialState: PricingFormState = undefined;
 
 const inputClasses =
@@ -252,7 +253,7 @@ function SeasonalPeriods({
                       {formatDateLabel(period.start_date)} —{" "}
                       {formatDateLabel(period.end_date)}
                       {period.min_stay_nights
-                        ? ` · Mínimo ${period.min_stay_nights} noites`
+                        ? ` · Mínimo ${countLabel(period.min_stay_nights, "noite", "noites")}`
                         : ""}
                     </p>
                   </div>
