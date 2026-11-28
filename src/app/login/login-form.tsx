@@ -12,7 +12,10 @@ export function LoginForm() {
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-body font-semibold text-ink">
+        <label
+          htmlFor="email"
+          className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-subdued"
+        >
           Email
         </label>
         <input
@@ -22,12 +25,15 @@ export function LoginForm() {
           autoComplete="email"
           required
           placeholder="tu@aempresa.pt"
-          className="min-h-11 rounded-md border border-border bg-canvas px-3 text-body text-ink placeholder:text-ink-subdued focus:border-action focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2"
+          className="min-h-12 rounded-md border border-border bg-surface-1/70 px-3.5 text-body text-ink placeholder:text-ink-subdued transition-[border-color,box-shadow] duration-base focus:border-action focus:outline-none focus:shadow-[0_0_0_3px_rgba(209,254,73,0.16)]"
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="password" className="text-body font-semibold text-ink">
+        <label
+          htmlFor="password"
+          className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-subdued"
+        >
           Password
         </label>
         <input
@@ -37,7 +43,7 @@ export function LoginForm() {
           autoComplete="current-password"
           required
           placeholder="••••••••"
-          className="min-h-11 rounded-md border border-border bg-canvas px-3 text-body text-ink placeholder:text-ink-subdued focus:border-action focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2"
+          className="min-h-12 rounded-md border border-border bg-surface-1/70 px-3.5 text-body text-ink placeholder:text-ink-subdued transition-[border-color,box-shadow] duration-base focus:border-action focus:outline-none focus:shadow-[0_0_0_3px_rgba(209,254,73,0.16)]"
         />
       </div>
 

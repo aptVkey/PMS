@@ -36,7 +36,8 @@ export function AppShell({
   }, [sidebarOpen]);
 
   return (
-    <div className="app-ui flex min-h-svh bg-surface-1">
+    <div className="app-ui relative isolate flex min-h-svh bg-surface-1">
+      <div aria-hidden className="nx-ambient" />
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-canvas focus:px-4 focus:py-3 focus:text-primary">Saltar para o conteúdo</a>
       <AppSidebar
         permissions={permissions}

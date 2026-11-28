@@ -761,7 +761,7 @@ function GuestTasksTab({
                   }
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${
                     task.done
-                      ? "border-success bg-success text-white"
+                      ? "border-success bg-success text-on-primary"
                       : "border-ink-subdued/50"
                   }`}
                 >

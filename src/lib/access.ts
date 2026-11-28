@@ -11,6 +11,7 @@ export const PUBLIC_PATHS = [
   "/login",
   "/p/",
   "/site",
+  "/marca",
   "/api/stripe/webhook",
   "/api/automations/run",
   "/api/ical/sync",

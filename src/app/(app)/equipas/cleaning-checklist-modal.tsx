@@ -269,7 +269,7 @@ export function CleaningChecklistModal({
                           className={`flex min-h-12 w-full items-center gap-3 rounded-md border px-3 py-2 text-left disabled:cursor-default ${item.checked ? "border-success/40 bg-success/5" : "border-border bg-canvas"}`}
                         >
                           <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 ${item.checked ? "border-success bg-success text-white" : "border-ink-subdued/50"}`}
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border-2 ${item.checked ? "border-success bg-success text-on-primary" : "border-ink-subdued/50"}`}
                           >
                             {item.checked && <Check className="h-4 w-4" />}
                           </span>
@@ -368,7 +368,7 @@ export function CleaningChecklistModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-12 rounded-md bg-success px-4 text-body font-bold text-white"
+              className="min-h-12 rounded-md bg-success px-4 text-body font-bold text-on-primary"
             >
               Fechar
             </button>

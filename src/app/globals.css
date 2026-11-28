@@ -1,61 +1,75 @@
 @import "tailwindcss";
 
 @theme {
-  /* Brand & trust blues */
-  --color-primary: #003580;
-  --color-on-primary: #ffffff;
-  --color-primary-hover: #00224f;
-  --color-action: #0071c2;
-  --color-action-hover: #005999;
+  /* ======================================================================
+     Noctiva — "Cada noite conta."
+     Tema escuro de terminal: noite profunda + sinal lima + aurora violeta.
+     ====================================================================== */
 
-  /* Highlight */
-  --color-highlight: #ffb700;
-  --color-highlight-ink: #1a1a1a;
+  /* Sinal (cor de marca e ações) */
+  --color-primary: #d1fe49;
+  --color-on-primary: #0a0d06;
+  --color-primary-hover: #e2ff86;
+  --color-action: #d1fe49;
+  --color-action-hover: #e2ff86;
 
-  /* Text */
-  --color-ink: #1a1a1a;
-  --color-ink-muted: #595959;
-  --color-ink-subdued: #6b6b6b;
+  /* Aurora (acento secundário) e destaque */
+  --color-aurora: #8f8cff;
+  --color-highlight: #ffb547;
+  --color-highlight-ink: #ffd28a;
 
-  /* Surfaces */
-  --color-canvas: #ffffff;
-  --color-surface-1: #f5f5f5;
-  --color-surface-2: #ebf3ff;
-  --color-border: #e0e0e0;
+  /* Texto */
+  --color-ink: #eef1f6;
+  --color-ink-muted: #a9b0bd;
+  --color-ink-subdued: #838b9b;
 
-  /* Trust token & semantic */
-  --color-review-score: #003580;
-  --color-success: #008009;
-  --color-error: #cc0000;
+  /* Superfícies */
+  --color-canvas: #10131a;
+  --color-surface-1: #090b10;
+  --color-surface-2: #1a1f2a;
+  --color-border: #242a37;
 
-  /* Typography */
+  /* Semântica */
+  --color-review-score: #8f8cff;
+  --color-success: #3ee09a;
+  --color-error: #ff5d6e;
+
+  /* Tipografia */
   --font-sans:
-    BlinkMacSystemFont, -apple-system, Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+    var(--font-brand-sans), -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono:
+    var(--font-brand-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
   --text-display: 36px;
-  --text-display--line-height: 1.15;
-  --text-display--letter-spacing: -0.01em;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.035em;
 
   --text-body: 14px;
-  --text-body--line-height: 1.43;
-  --text-body--letter-spacing: 0em;
+  --text-body--line-height: 1.45;
+  --text-body--letter-spacing: -0.005em;
 
-  /* Radius */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* Raios */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
   --radius-pill: 9999px;
 
-  /* Shadows */
-  --shadow-card: 0 1px 6px rgba(0, 0, 0, 0.1);
-  --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.16);
-  --shadow-popover: 0 2px 12px rgba(0, 0, 0, 0.2);
+  /* Sombras (no escuro valem mais as arestas de luz do que a sombra) */
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-elevated: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+  --shadow-popover: 0 30px 80px -20px rgba(0, 0, 0, 0.85);
 
-  /* Motion */
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast: 100ms;
-  --duration-base: 200ms;
+  /* Movimento */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-base: 260ms;
+}
+
+html {
+  color-scheme: dark;
+  background: #090b10;
 }
 
 body {
@@ -83,14 +97,24 @@ body {
   letter-spacing: -0.035em;
 }
 .app-ui .shadow-card {
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 4%, transparent);
+  box-shadow: var(--shadow-card);
 }
 .app-ui :where(button, a).bg-action {
-  box-shadow: 0 1px 2px
-    color-mix(in srgb, var(--color-primary) 16%, transparent);
+  box-shadow:
+    0 0 0 1px rgba(209, 254, 73, 0.4),
+    0 10px 30px -12px rgba(209, 254, 73, 0.55);
   transition:
     background-color var(--duration-base),
-    box-shadow var(--duration-base);
+    box-shadow var(--duration-base),
+    transform var(--duration-fast);
+}
+.app-ui :where(button, a).bg-action:hover:not(:disabled) {
+  box-shadow:
+    0 0 0 1px rgba(226, 255, 134, 0.7),
+    0 14px 36px -10px rgba(209, 254, 73, 0.7);
+}
+.app-ui :where(button, a).bg-action:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .app-ui
   :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
@@ -108,11 +132,12 @@ body {
 .app-ui table.text-left > thead > tr {
   background: color-mix(
     in srgb,
-    var(--color-surface-1) 70%,
+    var(--color-surface-1) 55%,
     var(--color-canvas)
   );
+  font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
 }
 .app-ui table.text-left > thead th {
   padding-top: 14px;
@@ -125,9 +150,10 @@ body {
 .app-ui table.text-left > tbody > tr:hover {
   background-color: color-mix(
     in srgb,
-    var(--color-surface-2) 24%,
+    var(--color-surface-2) 55%,
     var(--color-canvas)
   );
+  box-shadow: inset 2px 0 0 var(--color-action);
 }
 .app-ui .ui-segmented {
   gap: 4px;
@@ -141,8 +167,7 @@ body {
 }
 .app-ui :where(dialog, [role="dialog"]),
 .app-ui .fixed.inset-0 > .shadow-popover {
-  box-shadow: 0 20px 70px
-    color-mix(in srgb, var(--color-primary) 16%, transparent);
+  box-shadow: var(--shadow-popover);
 }
 .app-ui dialog::backdrop {
   background: color-mix(in srgb, var(--color-ink) 35%, transparent);
@@ -150,9 +175,10 @@ body {
 }
 .app-ui .ui-eyebrow {
   margin-bottom: 8px;
+  font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.15em;
+  font-weight: 500;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--color-ink-subdued);
 }
@@ -204,8 +230,7 @@ body {
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 20px 70px
-    color-mix(in srgb, var(--color-primary) 16%, transparent);
+  box-shadow: var(--shadow-popover);
 }
 
 .ui-form-modal > .ui-form-header {
@@ -229,8 +254,7 @@ body {
   padding: 16px 24px 20px;
   border-top: 1px solid var(--color-border);
   background: var(--color-canvas);
-  box-shadow: 0 -6px 20px
-    color-mix(in srgb, var(--color-primary) 4%, transparent);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
 }
 
 .ui-form-modal .ui-form-section-title {
@@ -290,6 +314,11 @@ body {
    componentes partilhados (motor de reservas) herdam a paleta quente.
    ========================================================================== */
 .site-theme {
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-popover: 0 2px 12px rgba(0, 0, 0, 0.2);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --color-canvas: #f6f1ea;
   --color-surface-1: #ede5d9;
   --color-surface-2: #e6dccd;
@@ -303,6 +332,12 @@ body {
   --color-action-hover: #87371f;
   --color-highlight: #c07a26;
   --color-review-score: #1d1a16;
+  --color-on-primary: #ffffff;
+  --color-highlight-ink: #1a1a1a;
+  --color-success: #2f7a3a;
+  --color-error: #b3261e;
+  --color-aurora: #a3462a;
+  color-scheme: light;
   --font-serif: var(--font-site-serif), "Iowan Old Style", Georgia, serif;
   --font-sans:
     var(--font-site-sans), -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -468,5 +503,317 @@ html:has(.site-theme) {
     transform: none;
     clip-path: none;
     transition: none;
+  }
+}
+
+/* ==========================================================================
+   Noctiva — sistema visual da plataforma de gestão.
+   ========================================================================== */
+::selection {
+  background: rgba(209, 254, 73, 0.28);
+  color: #ffffff;
+}
+
+/* Defaults em @layer base para que as utilities do Tailwind continuem a mandar. */
+@layer base {
+  :is(.app-ui, .ui-form-modal)
+    :where(
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+          [type="color"]
+        ),
+      select,
+      textarea
+    ) {
+    background-color: color-mix(
+      in srgb,
+      var(--color-surface-1) 55%,
+      var(--color-canvas)
+    );
+  }
+  :is(.app-ui, .ui-form-modal) :where(input, select, textarea)::placeholder {
+    color: color-mix(in srgb, var(--color-ink-subdued) 75%, transparent);
+  }
+  :is(.app-ui, .ui-form-modal, .nx-brand) {
+    accent-color: var(--color-action);
+    scrollbar-color: #2b3242 transparent;
+    font-feature-settings: "ss01", "cv11";
+  }
+  :is(.app-ui, .ui-form-modal) :where(option) {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+}
+
+.app-ui
+  :where(
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea
+  ):focus-visible {
+  border-color: var(--color-action);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(209, 254, 73, 0.16);
+}
+
+/* Destaque âmbar com texto escuro quando o fundo é sólido. */
+.bg-highlight.text-highlight-ink {
+  color: #1d1505;
+}
+
+.app-content h1 {
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.app-ui .ui-stat {
+  font-feature-settings: "tnum", "ss01";
+}
+
+/* Fundo ambiente: grelha fina + luz de aurora a derivar devagar. */
+.nx-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.nx-ambient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    #000 20%,
+    transparent 75%
+  );
+}
+.nx-ambient::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(
+      40% 35% at 20% 0%,
+      rgba(143, 140, 255, 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      30% 30% at 90% 5%,
+      rgba(209, 254, 73, 0.08),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 30% at 60% 100%,
+      rgba(62, 224, 154, 0.05),
+      transparent 70%
+    );
+  animation: nx-drift 28s ease-in-out infinite alternate;
+}
+
+/* Entrada de página e cascata dos blocos em grelha. */
+.nx-page {
+  animation: nx-enter 620ms var(--ease-standard) backwards;
+}
+.nx-page .grid > * {
+  animation: nx-rise 640ms var(--ease-standard) backwards;
+}
+.nx-page .grid > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.nx-page .grid > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.nx-page .grid > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.nx-page .grid > :nth-child(5) {
+  animation-delay: 200ms;
+}
+.nx-page .grid > :nth-child(6) {
+  animation-delay: 250ms;
+}
+.nx-page .grid > :nth-child(7) {
+  animation-delay: 300ms;
+}
+.nx-page .grid > :nth-child(n + 8) {
+  animation-delay: 340ms;
+}
+
+/* Cartões: aresta de luz que acende no hover. */
+.nx-card {
+  position: relative;
+  transition:
+    border-color var(--duration-base),
+    transform var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base);
+}
+.nx-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(209, 254, 73, 0.7),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity var(--duration-base);
+}
+.nx-card:hover {
+  border-color: #313848;
+  transform: translateY(-2px);
+}
+.nx-card:hover::before {
+  opacity: 1;
+}
+
+/* Navegação lateral. */
+.nx-nav-link {
+  position: relative;
+}
+.nx-nav-link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-action);
+  box-shadow: 0 0 14px 2px rgba(209, 254, 73, 0.55);
+  animation: nx-bar 420ms var(--ease-standard) backwards;
+}
+
+/* Indicador "ao vivo". */
+.nx-live {
+  position: relative;
+  display: inline-flex;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--color-success);
+}
+.nx-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: nx-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Texto com gradiente de marca. */
+.nx-gradient-text {
+  background: linear-gradient(100deg, #ffffff 10%, #d1fe49 55%, #8f8cff 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Logótipo animado: o traço desenha-se e a estrela acende. */
+.nx-mark-animated .nx-mark-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: nx-draw 1.3s 150ms var(--ease-standard) forwards;
+}
+.nx-mark-animated .nx-mark-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  animation:
+    nx-pop 600ms 1.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+    nx-twinkle 3.2s 2.2s ease-in-out infinite;
+}
+
+.nx-chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: nx-draw 2.2s 300ms var(--ease-standard) forwards;
+}
+
+@keyframes nx-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes nx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+@keyframes nx-bar {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+@keyframes nx-ping {
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes nx-drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(-4%, 3%, 0) rotate(4deg);
+  }
+}
+@keyframes nx-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes nx-pop {
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes nx-twinkle {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(209, 254, 73, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 4px rgba(209, 254, 73, 0.9));
+  }
+}
+@keyframes nx-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-ambient::after,
+  .nx-page,
+  .nx-page .grid > *,
+  .nx-live::after,
+  .nx-nav-link[aria-current="page"]::before {
+    animation: none;
+  }
+  .nx-mark-animated .nx-mark-stroke,
+  .nx-chart-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .nx-mark-animated .nx-mark-star {
+    animation: none;
+    transform: none;
+  }
+  .nx-card:hover {
+    transform: none;
   }
 }

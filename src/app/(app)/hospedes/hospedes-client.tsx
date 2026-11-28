@@ -201,7 +201,7 @@ export function HospedesClient({
             <Icon className="h-4 w-4" strokeWidth={2} />
             {label}
             {badge ? (
-              <span className="rounded-pill bg-error px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+              <span className="rounded-pill bg-error px-1.5 py-0.5 text-[11px] font-bold leading-none text-on-primary">
                 {badge}
               </span>
             ) : null}

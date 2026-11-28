@@ -3,7 +3,7 @@ import { SITE } from "@/lib/site";
 import { SiteFrame } from "@/components/site/site-frame";
 
 export const metadata: Metadata = {
-  title: { default: SITE.name, template: `%s · ${SITE.name}` },
+  title: { absolute: SITE.name, template: `%s · ${SITE.name}` },
   description: SITE.heroSubtitle,
 };
 

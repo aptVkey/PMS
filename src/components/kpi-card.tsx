@@ -68,13 +68,19 @@ export function KpiCard({
   comparison?: KpiComparison;
 }) {
   return (
-    <div className="flex h-full min-w-0 flex-col gap-3 rounded-lg border border-border bg-canvas p-5 shadow-card">
-      <div className="flex items-center justify-between gap-3 text-[12px] font-medium text-ink-muted">
+    <div className="nx-card flex h-full min-w-0 flex-col gap-3 rounded-lg border border-border bg-canvas p-5 shadow-card">
+      <div className="flex items-center justify-between gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-ink-subdued">
         <span>{label}</span>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-surface-1 text-ink-subdued"><Icon className="h-3.5 w-3.5" strokeWidth={1.6} /></span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface-1 text-action">
+          <Icon className="h-3.5 w-3.5" strokeWidth={1.6} />
+        </span>
       </div>
-      <p className="ui-stat text-[clamp(20px,2.3vw,28px)] font-semibold leading-none text-ink">{value}</p>
-      {hint && <p className="text-[11px] leading-relaxed text-ink-subdued">{hint}</p>}
+      <p className="ui-stat text-[clamp(22px,2.4vw,30px)] font-semibold leading-none tracking-[-0.045em] text-ink">
+        {value}
+      </p>
+      {hint && (
+        <p className="text-[11px] leading-relaxed text-ink-subdued">{hint}</p>
+      )}
       {comparison && <ComparisonRow comparison={comparison} />}
     </div>
   );

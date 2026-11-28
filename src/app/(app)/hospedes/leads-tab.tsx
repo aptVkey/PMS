@@ -307,7 +307,7 @@ function LeadCard({
               type="button"
               disabled={isPending}
               onClick={() => run(() => deleteLead(lead.id))}
-              className="rounded-md bg-error px-2 py-1 text-[12px] font-semibold text-white"
+              className="rounded-md bg-error px-2 py-1 text-[12px] font-semibold text-on-primary"
             >
               Apagar
             </button>
