@@ -3,6 +3,8 @@ import Link from "next/link";
 import { BedDouble, CalendarCheck, TrendingUp, Wallet } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/brand/logo";
 import { KpiCard } from "@/components/kpi-card";
+import { RevenueChart } from "@/components/revenue-chart";
+import type { RevenuePoint } from "@/lib/reporting";
 import { Reveal } from "@/components/site/reveal";
 import { BRAND } from "@/lib/brand";
 
@@ -42,6 +44,29 @@ const COLORS = [
   { name: "Maré", hex: "#3EE09A", role: "Sucesso · receita", ink: "#04140c" },
   { name: "Brasa", hex: "#FF5D6E", role: "Erro · cancelado", ink: "#1a0508" },
 ];
+
+// Valores ilustrativos para a demonstração do gráfico de receita.
+const SAMPLE_REVENUE: RevenuePoint[] = [
+  ["jan", "janeiro 2026", 2140, 1890],
+  ["fev", "fevereiro 2026", 2610, 2050],
+  ["mar", "março 2026", 3380, 2720],
+  ["abr", "abril 2026", 4720, 3910],
+  ["mai", "maio 2026", 5260, 4480],
+  ["jun", "junho 2026", 6890, 5720],
+  ["jul", "julho 2026", 8930, 7640],
+  ["ago", "agosto 2026", 9480, 8810],
+  ["set", "setembro 2026", 6420, 5930],
+  ["out", "outubro 2026", 4210, 3680],
+  ["nov", "novembro 2026", 2980, 2460],
+  ["dez", "dezembro 2026", 3190, 2870],
+].map(([label, fullLabel, value, previous], index) => ({
+  start: `2026-${String(index + 1).padStart(2, "0")}-01`,
+  end: `2026-${String(index + 1).padStart(2, "0")}-28`,
+  label: label as string,
+  fullLabel: fullLabel as string,
+  value: value as number,
+  previous: previous as number,
+}));
 
 const VOICE = [
   {
@@ -477,75 +502,13 @@ export default function BrandPage() {
               }}
             />
           </div>
-          <Reveal className="mt-4">
-            <div className="rounded-lg border border-border bg-canvas p-6 shadow-card">
-              <div className="flex items-center justify-between">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subdued">
-                  Receita · últimos 12 meses
-                </p>
-                <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subdued">
-                  <span className="nx-live !h-1.5 !w-1.5" />
-                  Exemplo
-                </p>
-              </div>
-              <svg
-                viewBox="0 0 600 160"
-                className="mt-6 h-40 w-full"
-                preserveAspectRatio="none"
-                aria-hidden
-              >
-                <defs>
-                  <linearGradient id="nx-area" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="#d1fe49" stopOpacity="0.28" />
-                    <stop offset="100%" stopColor="#d1fe49" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                {[40, 80, 120].map((y) => (
-                  <line
-                    key={y}
-                    x1="0"
-                    x2="600"
-                    y1={y}
-                    y2={y}
-                    stroke="#242a37"
-                    strokeDasharray="3 5"
-                  />
-                ))}
-                <path
-                  d="M0 130 L50 118 L100 124 L150 98 L200 104 L250 82 L300 88 L350 64 L400 70 L450 46 L500 52 L550 30 L600 22 L600 160 L0 160 Z"
-                  fill="url(#nx-area)"
-                />
-                <path
-                  className="nx-chart-line"
-                  d="M0 130 L50 118 L100 124 L150 98 L200 104 L250 82 L300 88 L350 64 L400 70 L450 46 L500 52 L550 30 L600 22"
-                  fill="none"
-                  stroke="#d1fe49"
-                  strokeWidth="2"
-                  pathLength={1}
-                  vectorEffect="non-scaling-stroke"
-                />
-                <path
-                  d="M0 140 L50 136 L100 132 L150 126 L200 122 L250 116 L300 112 L350 104 L400 100 L450 94 L500 88 L550 82 L600 76"
-                  fill="none"
-                  stroke="#8f8cff"
-                  strokeOpacity="0.7"
-                  strokeWidth="1.5"
-                  strokeDasharray="4 4"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-              <div className="mt-3 flex gap-5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subdued">
-                <span className="flex items-center gap-2">
-                  <span className="h-0.5 w-4 bg-action" />
-                  Este ano
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="h-0.5 w-4 bg-aurora" />
-                  Ano anterior
-                </span>
-              </div>
-            </div>
-          </Reveal>
+          <div className="mt-4">
+            <RevenueChart
+              granularity="mes"
+              showPrevious
+              points={SAMPLE_REVENUE}
+            />
+          </div>
         </Section>
 
         {/* 07 — Movimento */}

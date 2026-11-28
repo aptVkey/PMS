@@ -313,3 +313,156 @@ export function buildComparison(
     hasBase: true,
   };
 }
+
+// ---------- Série temporal de receita (gráfico) ----------
+
+export type RevenueGranularity = "dia" | "semana" | "mes";
+
+export type RevenuePoint = {
+  start: string;
+  end: string;
+  // Etiqueta curta para o eixo (ex.: "jul", "6 jul").
+  label: string;
+  // Etiqueta completa para o tooltip (ex.: "julho 2025", "6–12 jul 2025").
+  fullLabel: string;
+  value: number;
+  previous: number | null;
+};
+
+const MONTH_SHORT = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+];
+const MONTH_LONG = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
+function parts(iso: string): [number, number, number] {
+  const [y, m, d] = iso.split("-").map(Number);
+  return [y, m, d];
+}
+
+function dayLabel(iso: string): string {
+  const [, m, d] = parts(iso);
+  return `${d} ${MONTH_SHORT[m - 1]}`;
+}
+
+// Granularidade que dá um gráfico legível para a duração do período.
+export function revenueGranularity(
+  start: string,
+  end: string,
+): RevenueGranularity {
+  const days = diffDaysISO(start, end) + 1;
+  if (days <= 31) return "dia";
+  if (days <= 120) return "semana";
+  return "mes";
+}
+
+function buildBuckets(
+  start: string,
+  end: string,
+  granularity: RevenueGranularity,
+): { start: string; end: string; label: string; fullLabel: string }[] {
+  const buckets: {
+    start: string;
+    end: string;
+    label: string;
+    fullLabel: string;
+  }[] = [];
+  if (granularity === "dia") {
+    for (let d = start; d <= end; d = addDaysISO(d, 1)) {
+      const [y] = parts(d);
+      buckets.push({
+        start: d,
+        end: d,
+        label: dayLabel(d),
+        fullLabel: `${dayLabel(d)} ${y}`,
+      });
+    }
+    return buckets;
+  }
+  if (granularity === "semana") {
+    for (let d = start; d <= end; d = addDaysISO(d, 7)) {
+      const last = addDaysISO(d, 6) < end ? addDaysISO(d, 6) : end;
+      const [y] = parts(last);
+      buckets.push({
+        start: d,
+        end: last,
+        label: dayLabel(d),
+        fullLabel: `${dayLabel(d)} – ${dayLabel(last)} ${y}`,
+      });
+    }
+    return buckets;
+  }
+  let [y, m] = parts(start);
+  const [endY, endM] = parts(end);
+  while (y < endY || (y === endY && m <= endM)) {
+    const monthStart = `${y}-${String(m).padStart(2, "0")}-01`;
+    const nextMonth =
+      m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+    const monthEnd = addDaysISO(nextMonth, -1);
+    buckets.push({
+      start: monthStart < start ? start : monthStart,
+      end: monthEnd > end ? end : monthEnd,
+      label:
+        m === 1 && buckets.length > 0
+          ? `${MONTH_SHORT[m - 1]} ${String(y).slice(2)}`
+          : MONTH_SHORT[m - 1],
+      fullLabel: `${MONTH_LONG[m - 1]} ${y}`,
+    });
+    m += 1;
+    if (m === 13) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return buckets;
+}
+
+// Receita por intervalo, com a mesma regra do KPI "Receita": reservas não
+// canceladas atribuídas à data de check-in. A soma dos pontos dá o total.
+export function buildRevenueSeries(
+  bookings: ReportingBooking[],
+  range: { start: string; end: string },
+  withPrevious: boolean,
+): { granularity: RevenueGranularity; points: RevenuePoint[] } {
+  const granularity = revenueGranularity(range.start, range.end);
+  const active = bookings.filter((b) => b.status !== "cancelada");
+  const sumBetween = (from: string, to: string) =>
+    active.reduce(
+      (sum, b) =>
+        b.check_in >= from && b.check_in <= to ? sum + b.total_amount : sum,
+      0,
+    );
+  const points = buildBuckets(range.start, range.end, granularity).map(
+    (bucket) => ({
+      ...bucket,
+      value: sumBetween(bucket.start, bucket.end),
+      previous: withPrevious
+        ? sumBetween(shiftYearBack(bucket.start), shiftYearBack(bucket.end))
+        : null,
+    }),
+  );
+  return { granularity, points };
+}

@@ -851,6 +851,9 @@ body > .fixed.inset-0.bg-black\/40 {
   box-shadow: var(--shadow-elevated);
 }
 
+.nx-chart-area {
+  animation: nx-fade 1.4s 400ms ease-out backwards;
+}
 .nx-chart-line {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -961,6 +964,9 @@ body > .fixed.inset-0.bg-black\/40 {
   .fixed.inset-0.justify-end > :last-child,
   .nx-skeleton::after,
   .nx-nav-link[aria-current="page"]::before {
+    animation: none;
+  }
+  .nx-chart-area {
     animation: none;
   }
   .nx-mark-animated .nx-mark-stroke,

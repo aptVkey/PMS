@@ -30,6 +30,7 @@ import {
   PERIOD_PRESET_LABELS,
   buildComparison,
   computePeriodMetrics,
+  buildRevenueSeries,
   elapsedHours,
   formatCurrency,
   formatHours,
@@ -46,6 +47,7 @@ import { DateRangePicker, type DateRange } from "../reservas/date-range-picker";
 import { KpiCard } from "@/components/kpi-card";
 import { BreakdownList } from "@/components/breakdown-list";
 import { WorldMap } from "@/components/world-map";
+import { RevenueChart } from "@/components/revenue-chart";
 import { NATIONALITY_TO_MAP_NAME } from "@/lib/geo";
 
 import {
@@ -93,6 +95,11 @@ export function RelatoriosClient({
   }, [preset, customRange, bookings]);
 
   const daysInRange = diffDaysISO(range.start, range.end) + 1;
+
+  const revenueSeries = useMemo(
+    () => buildRevenueSeries(bookings, range, preset !== "lifetime"),
+    [bookings, range, preset],
+  );
 
   const periodBookings = useMemo(
     () =>
@@ -431,6 +438,12 @@ export function RelatoriosClient({
           comparison={compare.guests}
         />
       </div>
+
+      <RevenueChart
+        points={revenueSeries.points}
+        granularity={revenueSeries.granularity}
+        showPrevious={preset !== "lifetime"}
+      />
 
       <div className="flex flex-col gap-4">
         <div>
