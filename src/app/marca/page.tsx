@@ -127,6 +127,19 @@ export default function BrandPage() {
             Brand book · v1.0 · 2026
           </span>
           <Link
+            href="/marca/apresentacao"
+            className="hidden rounded-pill border border-border bg-canvas/70 px-4 py-2 text-[12px] font-semibold text-ink transition-colors hover:border-action hover:text-action md:inline-flex"
+          >
+            Apresentação
+          </Link>
+          <a
+            href="/brand/noctiva-brand-book.pdf"
+            download
+            className="rounded-pill bg-action px-4 py-2 text-[12px] font-semibold text-on-primary transition-colors hover:bg-action-hover"
+          >
+            PDF ↓
+          </a>
+          <Link
             href="/"
             className="rounded-pill border border-border bg-canvas/70 px-4 py-2 text-[12px] font-semibold text-ink transition-colors hover:border-action hover:text-action"
           >

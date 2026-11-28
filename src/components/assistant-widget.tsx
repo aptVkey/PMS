@@ -100,11 +100,11 @@ export function AssistantWidget() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Abrir assistente"
+          aria-label="Abrir Noctiva IA"
           // Posição também por estilo direto: não depende da cache de CSS do
           // servidor de desenvolvimento (já apareceu no canto errado por isso).
           style={{ position: "fixed", right: 20, bottom: 20 }}
-          className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-on-primary shadow-elevated transition-transform duration-base ease-standard hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
+          className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center nx-orb rounded-full bg-gradient-to-br from-action to-aurora text-on-primary transition-transform duration-base ease-standard hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-surface-1"
         >
           <Sparkles className="h-6 w-6" strokeWidth={2} />
         </button>
@@ -113,16 +113,18 @@ export function AssistantWidget() {
       {open && (
         <section
           role="dialog"
-          aria-label="Assistente"
+          aria-label="Noctiva IA"
           className="fixed inset-x-0 bottom-0 z-40 flex h-[85svh] flex-col rounded-t-2xl border border-border bg-canvas shadow-popover sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[600px] sm:max-h-[calc(100svh-2.5rem)] sm:w-[600px] sm:max-w-[calc(100vw-2.5rem)] sm:rounded-2xl"
         >
           <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-on-primary">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-action to-aurora text-on-primary">
                 <Sparkles className="h-[18px] w-[18px]" strokeWidth={2} />
               </span>
               <div>
-                <p className="text-body font-bold text-ink">Assistente</p>
+                <p className="text-body font-bold text-ink">
+                  Noctiva <span className="nx-gradient-text">IA</span>
+                </p>
                 <p className="text-[11px] text-ink-subdued">
                   Pergunta sobre reservas, faturação e alojamentos
                 </p>

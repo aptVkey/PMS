@@ -732,12 +732,85 @@ html:has(.site-theme) {
     nx-twinkle 3.2s 2.2s ease-in-out infinite;
 }
 
+/* Botão do assistente: orbe com halo a respirar. */
+.nx-orb {
+  box-shadow:
+    0 0 0 1px rgba(209, 254, 73, 0.4),
+    0 18px 50px -12px rgba(143, 140, 255, 0.6);
+  animation: nx-breathe 4s ease-in-out infinite;
+}
+
+/* Esqueleto de carregamento. */
+.nx-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+}
+.nx-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.045),
+    transparent
+  );
+  animation: nx-shimmer 1.6s ease-in-out infinite;
+}
+
+/* React Flow (editor de fluxos de e-mail) no tema Noctiva. */
+.app-ui .react-flow.dark {
+  --xy-background-color: var(--color-surface-1);
+  --xy-edge-stroke: #3a4254;
+  --xy-edge-stroke-selected: var(--color-action);
+  --xy-connectionline-stroke: var(--color-action);
+  --xy-node-background-color: var(--color-canvas);
+  --xy-node-border: 1px solid var(--color-border);
+  --xy-node-color: var(--color-ink);
+  --xy-handle-background-color: var(--color-action);
+  --xy-handle-border-color: var(--color-canvas);
+  --xy-controls-button-background-color: var(--color-canvas);
+  --xy-controls-button-background-color-hover: var(--color-surface-2);
+  --xy-controls-button-color: var(--color-ink-muted);
+  --xy-controls-button-color-hover: var(--color-ink);
+  --xy-controls-button-border-color: var(--color-border);
+  --xy-selection-background-color: rgba(209, 254, 73, 0.06);
+  --xy-selection-border: 1px dashed rgba(209, 254, 73, 0.5);
+}
+.app-ui .react-flow.dark .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-elevated);
+}
+
 .nx-chart-line {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: nx-draw 2.2s 300ms var(--ease-standard) forwards;
 }
 
+@keyframes nx-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(209, 254, 73, 0.4),
+      0 18px 50px -12px rgba(143, 140, 255, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(209, 254, 73, 0.7),
+      0 18px 60px -8px rgba(209, 254, 73, 0.55);
+  }
+}
+@keyframes nx-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
 @keyframes nx-enter {
   from {
     opacity: 0;
@@ -801,6 +874,8 @@ html:has(.site-theme) {
   .nx-page,
   .nx-page .grid > *,
   .nx-live::after,
+  .nx-orb,
+  .nx-skeleton::after,
   .nx-nav-link[aria-current="page"]::before {
     animation: none;
   }
@@ -815,5 +890,57 @@ html:has(.site-theme) {
   }
   .nx-card:hover {
     transform: none;
+  }
+}
+
+/* ==========================================================================
+   Apresentação da marca (/marca/apresentacao): diapositivos 16:9 que servem
+   o ecrã e a exportação para PDF (1920 × 1080 por página).
+   ========================================================================== */
+.nx-deck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 16px;
+  background: #050609;
+  font-family: var(--font-sans);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.nx-slide {
+  position: relative;
+  width: min(100%, 1600px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: 12px;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+}
+@media print {
+  @page {
+    size: 1920px 1080px;
+    margin: 0;
+  }
+  html,
+  body {
+    background: #090b10;
+  }
+  .nx-deck {
+    display: block;
+    padding: 0;
+    gap: 0;
+  }
+  .nx-slide {
+    width: 1920px;
+    height: 1080px;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .nx-slide:last-child {
+    break-after: auto;
   }
 }

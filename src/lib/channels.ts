@@ -16,7 +16,7 @@ export const CHANNELS = [
     ],
     exportSteps: [
       "Na mesma página, em «Importar calendário», clica em «Adicionar calendário».",
-      "Cola o link do PMS (abaixo), dá-lhe um nome e guarda.",
+      "Cola o link da Noctiva (abaixo), dá-lhe um nome e guarda.",
     ],
   },
   {
@@ -33,7 +33,7 @@ export const CHANNELS = [
     ],
     exportSteps: [
       "Na mesma janela, escolhe «Importar calendário».",
-      "Cola o link do PMS (abaixo), dá-lhe um nome e guarda.",
+      "Cola o link da Noctiva (abaixo), dá-lhe um nome e guarda.",
     ],
   },
   {
@@ -48,7 +48,7 @@ export const CHANNELS = [
       "Escolhe «Importar/exportar calendário» e copia o link de exportação (iCal).",
     ],
     exportSteps: [
-      "No mesmo sítio, em «Importar calendário», cola o link do PMS (abaixo).",
+      "No mesmo sítio, em «Importar calendário», cola o link da Noctiva (abaixo).",
       "Dá-lhe um nome e guarda.",
     ],
   },
@@ -70,7 +70,7 @@ export const OTHER_CHANNEL = {
   ],
   exportSteps: [
     "No mesmo sítio, procura «importar calendário».",
-    "Cola o link do PMS (abaixo) e guarda.",
+    "Cola o link da Noctiva (abaixo) e guarda.",
   ],
 } as const;
 

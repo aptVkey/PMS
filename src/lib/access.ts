@@ -12,6 +12,7 @@ export const PUBLIC_PATHS = [
   "/p/",
   "/site",
   "/marca",
+  "/brand/",
   "/api/stripe/webhook",
   "/api/automations/run",
   "/api/ical/sync",

@@ -190,13 +190,19 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="ui-eyebrow">O teu centro de operações</p>
-          <h1 className="text-[24px] font-bold text-ink">Visão geral</h1>
+          <p className="ui-eyebrow flex items-center gap-2">
+            <span className="nx-live !h-1.5 !w-1.5" />
+            Centro de operações
+          </p>
+          <h1 className="text-[24px] font-bold text-ink">
+            Visão geral<span className="text-action">.</span>
+          </h1>
           <p className="mt-1 text-body text-ink-muted">
-            Reservas, equipa e alojamentos. Tudo num só lugar.
+            Reservas, equipa e alojamentos num só ecrã.{" "}
+            <span className="text-ink">Cada noite conta.</span>
           </p>
         </div>
-        <span className="flex items-center gap-2 rounded-md border border-border bg-canvas px-3 py-2 text-[12px] text-ink-muted">
+        <span className="flex items-center gap-2 rounded-md border border-border bg-canvas px-3 py-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
           <CalendarDays className="h-3.5 w-3.5" />
           {formatDateLabel(today)}
         </span>
@@ -228,7 +234,7 @@ export default async function DashboardPage() {
             </p>
             <p className="text-[12px] text-ink-muted">
               Há reservas dos canais (Booking, Airbnb, VRBO) que se sobrepõem a
-              reservas do PMS. Toca para ver e resolver.
+              reservas da Noctiva. Toca para ver e resolver.
             </p>
           </div>
         </Link>

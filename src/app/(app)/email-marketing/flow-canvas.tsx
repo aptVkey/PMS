@@ -728,8 +728,9 @@ function FlowCanvasInner({
             fitViewOptions={{ padding: 0.3, maxZoom: 1 }}
             minZoom={0.3}
             proOptions={{ hideAttribution: true }}
+            colorMode="dark"
           >
-            <Background gap={20} />
+            <Background gap={20} color="#2b3242" />
             <Controls showInteractive={false} />
           </ReactFlow>
 
