@@ -15,23 +15,22 @@ const GRANULARITY_LABEL: Record<RevenueGranularity, string> = {
   mes: "por mês",
 };
 
-// Arredonda o máximo do eixo para um valor "redondo" (1, 2, 2,5, 5 × 10^n).
-function niceMax(value: number): number {
-  if (value <= 0) return 1;
-  const exponent = Math.floor(Math.log10(value));
-  const base = 10 ** exponent;
-  const fraction = value / base;
-  const nice =
-    fraction <= 1
-      ? 1
-      : fraction <= 2
-        ? 2
-        : fraction <= 2.5
-          ? 2.5
-          : fraction <= 5
-            ? 5
-            : 10;
-  return nice * base;
+// Escala do eixo Y com passos "redondos" (1, 2, 2,5 ou 5 × 10^n) e no
+// máximo 5 divisões — dá 5k / 10k / 15k / 20k / 25k em vez de 6,3k / 13k.
+function niceScale(value: number): { max: number; ticks: number[] } {
+  if (value <= 0) return { max: 1, ticks: [0, 1] };
+  const exponent = Math.floor(Math.log10(value / 5));
+  for (let e = exponent; e <= exponent + 2; e++) {
+    for (const f of [1, 2, 2.5, 5]) {
+      const step = f * 10 ** e;
+      const count = Math.ceil(value / step);
+      if (count <= 5) {
+        const ticks = Array.from({ length: count + 1 }, (_, i) => i * step);
+        return { max: count * step, ticks };
+      }
+    }
+  }
+  return { max: value, ticks: [0, value] };
 }
 
 function compactEuro(value: number): string {
@@ -63,7 +62,7 @@ export function RevenueChart({
       ? ((total - previousTotal) / previousTotal) * 100
       : null;
 
-  const max = niceMax(
+  const { max, ticks } = niceScale(
     Math.max(
       ...points.map((p) => p.value),
       ...(showPrevious ? points.map((p) => p.previous ?? 0) : [0]),
@@ -140,13 +139,13 @@ export function RevenueChart({
         <div className="mt-6 flex gap-3">
           {/* Eixo Y */}
           <div className="relative h-[220px] w-12 shrink-0 font-mono text-[10px] text-ink-subdued">
-            {[1, 0.75, 0.5, 0.25, 0].map((f) => (
+            {ticks.map((tick) => (
               <span
-                key={f}
+                key={tick}
                 className="absolute right-0 -translate-y-1/2"
-                style={{ top: `${(geometry.y(max * f) / VIEW_H) * 100}%` }}
+                style={{ top: `${(geometry.y(tick) / VIEW_H) * 100}%` }}
               >
-                {compactEuro(max * f)}
+                {compactEuro(tick)}
               </span>
             ))}
           </div>
@@ -162,27 +161,13 @@ export function RevenueChart({
                 className="absolute inset-0 h-full w-full overflow-visible"
                 aria-hidden
               >
-                <defs>
-                  <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-                    <stop
-                      offset="0%"
-                      stopColor="var(--color-action)"
-                      stopOpacity="0.28"
-                    />
-                    <stop
-                      offset="100%"
-                      stopColor="var(--color-action)"
-                      stopOpacity="0"
-                    />
-                  </linearGradient>
-                </defs>
-                {[1, 0.75, 0.5, 0.25].map((f) => (
+                {ticks.slice(1).map((tick) => (
                   <line
-                    key={f}
+                    key={tick}
                     x1="0"
                     x2={VIEW_W}
-                    y1={geometry.y(max * f)}
-                    y2={geometry.y(max * f)}
+                    y1={geometry.y(tick)}
+                    y2={geometry.y(tick)}
                     stroke="var(--color-border)"
                     strokeDasharray="3 5"
                     vectorEffect="non-scaling-stroke"
@@ -194,34 +179,6 @@ export function RevenueChart({
                   y1={geometry.y(0)}
                   y2={geometry.y(0)}
                   stroke="var(--color-border)"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <path
-                  key={`a-${signature}`}
-                  d={geometry.area}
-                  fill={`url(#${gradientId})`}
-                  className="nx-chart-area"
-                />
-                {showPrevious && (
-                  <path
-                    d={geometry.previous}
-                    fill="none"
-                    stroke="var(--color-aurora)"
-                    strokeOpacity="0.75"
-                    strokeWidth="1.5"
-                    strokeDasharray="5 5"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                )}
-                <path
-                  key={`l-${signature}`}
-                  d={geometry.current}
-                  fill="none"
-                  stroke="var(--color-action)"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                  pathLength={1}
-                  className="nx-chart-line"
                   vectorEffect="non-scaling-stroke"
                 />
                 {hovered !== null && (
@@ -236,6 +193,51 @@ export function RevenueChart({
                   />
                 )}
               </svg>
+
+              {/* Séries: revelam-se da esquerda para a direita a cada período. */}
+              <div key={signature} className="nx-reveal-x absolute inset-0">
+                <svg
+                  viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+                  preserveAspectRatio="none"
+                  className="h-full w-full overflow-visible"
+                  aria-hidden
+                >
+                  <defs>
+                    <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+                      <stop
+                        offset="0%"
+                        stopColor="var(--color-action)"
+                        stopOpacity="0.28"
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="var(--color-action)"
+                        stopOpacity="0"
+                      />
+                    </linearGradient>
+                  </defs>
+                  <path d={geometry.area} fill={`url(#${gradientId})`} />
+                  {showPrevious && (
+                    <path
+                      d={geometry.previous}
+                      fill="none"
+                      stroke="var(--color-aurora)"
+                      strokeOpacity="0.75"
+                      strokeWidth="1.5"
+                      strokeDasharray="5 5"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )}
+                  <path
+                    d={geometry.current}
+                    fill="none"
+                    stroke="var(--color-action)"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+              </div>
 
               {/* Pontos do hover em HTML (não deformam com o SVG esticado). */}
               {hoveredPoint && hovered !== null && (

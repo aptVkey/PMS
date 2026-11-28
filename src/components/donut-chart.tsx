@@ -46,7 +46,10 @@ export function DonutChart({
   }, []);
 
   return (
-    <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
+    <div
+      className="nx-donut relative shrink-0"
+      style={{ width: SIZE, height: SIZE }}
+    >
       <svg
         width={SIZE}
         height={SIZE}
@@ -78,12 +81,14 @@ export function DonutChart({
       {(centerLabel ?? centerValue) && (
         <div className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
           {centerValue && (
-            <span className="text-[15px] font-bold text-ink">
+            <span className="text-[16px] font-semibold tracking-[-0.03em] text-ink">
               {centerValue}
             </span>
           )}
           {centerLabel && (
-            <span className="text-[11px] text-ink-subdued">{centerLabel}</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-subdued">
+              {centerLabel}
+            </span>
           )}
         </div>
       )}

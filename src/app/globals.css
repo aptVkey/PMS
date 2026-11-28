@@ -579,6 +579,46 @@ html:has(.site-theme) {
   color: var(--color-action);
 }
 
+/* Títulos de secção: marcador de Sinal antes do título. */
+.app-content h2[class="text-[18px] font-bold text-ink"] {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.app-content h2[class="text-[18px] font-bold text-ink"]::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+  border-radius: 2px;
+  vertical-align: middle;
+  transform: translateY(-2px);
+  background: var(--color-action);
+  box-shadow: 0 0 10px rgba(209, 254, 73, 0.7);
+}
+
+/* Barras de distribuição: crescem a partir da esquerda. */
+.nx-bar {
+  transform-origin: left center;
+  animation: nx-grow 900ms var(--ease-standard) backwards;
+}
+@keyframes nx-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Donut: entra a rodar e a crescer. */
+.nx-donut {
+  animation: nx-donut-in 900ms var(--ease-standard) backwards;
+}
+@keyframes nx-donut-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85) rotate(-40deg);
+  }
+}
+
 /* Separadores (segmented control): o ativo ganha um halo de Sinal. */
 .app-ui .ui-segmented > button {
   transition:
@@ -851,8 +891,17 @@ body > .fixed.inset-0.bg-black\/40 {
   box-shadow: var(--shadow-elevated);
 }
 
-.nx-chart-area {
-  animation: nx-fade 1.4s 400ms ease-out backwards;
+/* Revelação de séries de gráfico, da esquerda para a direita. */
+.nx-reveal-x {
+  animation: nx-reveal-x 1.4s 150ms var(--ease-standard) backwards;
+}
+@keyframes nx-reveal-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
 .nx-chart-line {
   stroke-dasharray: 1;
@@ -966,7 +1015,9 @@ body > .fixed.inset-0.bg-black\/40 {
   .nx-nav-link[aria-current="page"]::before {
     animation: none;
   }
-  .nx-chart-area {
+  .nx-reveal-x,
+  .nx-bar,
+  .nx-donut {
     animation: none;
   }
   .nx-mark-animated .nx-mark-stroke,
