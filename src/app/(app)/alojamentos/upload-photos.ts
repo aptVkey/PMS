@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { loadBrowserSupabase } from "@/lib/supabase/lazy-client";
 
 // 20MB por foto: generoso para fotos de telemóvel, mas com teto — sem isto
 // uma única foto gigante trava a UI sem feedback nenhum.
@@ -18,7 +18,7 @@ export async function uploadRoomPhoto(file: File): Promise<string> {
     );
   }
 
-  const supabase = createClient();
+  const supabase = await loadBrowserSupabase();
   // O Storage rejeita chaves com acentos ou pontuação (comum em nomes de
   // ficheiro PT, ex: "Captura de ecrã ..., às ...") com "Invalid key" — por
   // isso o nome original nunca entra no path, só a extensão.

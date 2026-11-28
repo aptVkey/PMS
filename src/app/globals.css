@@ -643,8 +643,8 @@ html:has(.site-theme) {
 /* Modais e gavetas: o fundo escurece com desfoque e o painel entra suave. */
 .app-ui .fixed.inset-0.bg-black\/40,
 body > .fixed.inset-0.bg-black\/40 {
-  background-color: rgba(3, 4, 7, 0.62);
-  backdrop-filter: blur(6px);
+  background-color: rgba(3, 4, 7, 0.7);
+  backdrop-filter: blur(3px);
   animation: nx-fade 220ms ease-out backwards;
 }
 .ui-form-modal,
@@ -714,7 +714,6 @@ body > .fixed.inset-0.bg-black\/40 {
       rgba(62, 224, 154, 0.05),
       transparent 70%
     );
-  animation: nx-drift 28s ease-in-out infinite alternate;
 }
 
 /* Entrada de página e cascata dos blocos em grelha. */
@@ -833,7 +832,7 @@ body > .fixed.inset-0.bg-black\/40 {
   transform: scale(0);
   animation:
     nx-pop 600ms 1.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
-    nx-twinkle 3.2s 2.2s ease-in-out infinite;
+    nx-twinkle 1.6s 1.8s ease-in-out 1;
 }
 
 /* Botão do assistente: orbe com halo a respirar. */
@@ -841,7 +840,6 @@ body > .fixed.inset-0.bg-black\/40 {
   box-shadow:
     0 0 0 1px rgba(209, 254, 73, 0.4),
     0 18px 50px -12px rgba(143, 140, 255, 0.6);
-  animation: nx-breathe 4s ease-in-out infinite;
 }
 
 /* Esqueleto de carregamento. */
@@ -926,19 +924,6 @@ body > .fixed.inset-0.bg-black\/40 {
     transform: translateX(40px);
   }
 }
-@keyframes nx-breathe {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgba(209, 254, 73, 0.4),
-      0 18px 50px -12px rgba(143, 140, 255, 0.55);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px rgba(209, 254, 73, 0.7),
-      0 18px 60px -8px rgba(209, 254, 73, 0.55);
-  }
-}
 @keyframes nx-shimmer {
   to {
     transform: translateX(100%);
@@ -967,14 +952,6 @@ body > .fixed.inset-0.bg-black\/40 {
   100% {
     transform: scale(2.6);
     opacity: 0;
-  }
-}
-@keyframes nx-drift {
-  from {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  to {
-    transform: translate3d(-4%, 3%, 0) rotate(4deg);
   }
 }
 @keyframes nx-draw {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { loadBrowserSupabase } from "@/lib/supabase/lazy-client";
 import {
   ChevronLeft,
   ChevronRight,
@@ -49,26 +49,31 @@ export function LimpezaSection({
   // Tempo real: quando a equipa faz tick ou muda o estado de uma tarefa,
   // a lista (progresso e estados) atualiza-se sozinha.
   useEffect(() => {
-    const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const scheduleRefresh = () => {
       clearTimeout(timer);
       timer = setTimeout(() => router.refresh(), 400);
     };
 
-    const channel = supabase
-      .channel("cleaning-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "cleaning_task_items" },
-        scheduleRefresh,
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "cleaning_tasks" },
-        scheduleRefresh,
-      )
-      .subscribe();
+    let disposed = false;
+    let unsubscribe: (() => void) | undefined;
+    void loadBrowserSupabase().then((supabase) => {
+      if (disposed) return;
+      const channel = supabase
+        .channel("cleaning-live")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "cleaning_task_items" },
+          scheduleRefresh,
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "cleaning_tasks" },
+          scheduleRefresh,
+        )
+        .subscribe();
+      unsubscribe = () => void supabase.removeChannel(channel);
+    });
 
     const refreshVisible = () => {
       if (document.visibilityState === "visible") scheduleRefresh();
@@ -81,7 +86,8 @@ export function LimpezaSection({
       window.removeEventListener("focus", refreshVisible);
       document.removeEventListener("visibilitychange", refreshVisible);
       clearTimeout(timer);
-      supabase.removeChannel(channel);
+      disposed = true;
+      unsubscribe?.();
     };
   }, [router]);
 

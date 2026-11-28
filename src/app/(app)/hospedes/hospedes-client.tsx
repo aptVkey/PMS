@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { loadBrowserSupabase } from "@/lib/supabase/lazy-client";
 import { CheckSquare, Filter, Inbox, Users } from "lucide-react";
 import type { Guest } from "@/lib/guests";
 import {
@@ -63,22 +63,28 @@ export function HospedesClient({
   // Tempo real: quando entra, muda ou sai uma reserva, a média e as etiquetas
   // por regra mudam — por isso a página recarrega os dados sozinha.
   useEffect(() => {
-    const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const channel = supabase
-      .channel("crm-bookings-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "bookings" },
-        () => {
-          clearTimeout(timer);
-          timer = setTimeout(() => router.refresh(), 800);
-        },
-      )
-      .subscribe();
+    let disposed = false;
+    let unsubscribe: (() => void) | undefined;
+    void loadBrowserSupabase().then((supabase) => {
+      if (disposed) return;
+      const channel = supabase
+        .channel("crm-bookings-live")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "bookings" },
+          () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => router.refresh(), 800);
+          },
+        )
+        .subscribe();
+      unsubscribe = () => void supabase.removeChannel(channel);
+    });
     return () => {
+      disposed = true;
       clearTimeout(timer);
-      supabase.removeChannel(channel);
+      unsubscribe?.();
     };
   }, [router]);
 

@@ -12,7 +12,18 @@ import type {
 import { deleteFlow, runAutomationsNow, setFlowActive } from "./actions";
 import { FlowFormModal } from "./flow-form-modal";
 import { ConfirmDeleteModal } from "./confirm-delete-modal";
-import { FlowCanvas } from "./flow-canvas";
+import dynamic from "next/dynamic";
+
+// O editor de fluxos (React Flow, ~230 KB) carrega à parte, depois da página.
+const FlowCanvas = dynamic(
+  () => import("./flow-canvas").then((module) => module.FlowCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="nx-skeleton h-[480px] rounded-lg border border-border" />
+    ),
+  },
+);
 import { ToggleSwitch } from "@/components/toggle-switch";
 import type { AutomationRunSummary } from "@/lib/automations";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { loadBrowserSupabase } from "@/lib/supabase/lazy-client";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
@@ -17,7 +17,7 @@ export async function uploadReceipt(file: File): Promise<string> {
     );
   }
 
-  const supabase = createClient();
+  const supabase = await loadBrowserSupabase();
   const extension = file.name.includes(".")
     ? file.name.slice(file.name.lastIndexOf(".") + 1).toLowerCase()
     : "bin";

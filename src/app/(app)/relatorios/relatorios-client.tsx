@@ -46,7 +46,18 @@ import { diffDaysISO } from "@/lib/date-utils";
 import { DateRangePicker, type DateRange } from "../reservas/date-range-picker";
 import { KpiCard } from "@/components/kpi-card";
 import { BreakdownList } from "@/components/breakdown-list";
-import { WorldMap } from "@/components/world-map";
+import dynamic from "next/dynamic";
+
+// Mapa (d3-geo + contornos dos países) carrega à parte, depois da página.
+const WorldMap = dynamic(
+  () => import("@/components/world-map").then((module) => module.WorldMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="nx-skeleton aspect-[2/1] w-full rounded-lg border border-border" />
+    ),
+  },
+);
 import { RevenueChart } from "@/components/revenue-chart";
 import { NATIONALITY_TO_MAP_NAME } from "@/lib/geo";
 

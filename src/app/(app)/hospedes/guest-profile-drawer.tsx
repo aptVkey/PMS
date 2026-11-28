@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { loadBrowserSupabase } from "@/lib/supabase/lazy-client";
 import {
   DOCUMENT_TYPE_LABELS,
   type DocumentType,
@@ -518,11 +518,14 @@ function InteractionsTab({ guestId }: { guestId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    createClient()
-      .from("crm_interactions")
-      .select("*, author:staff(name)")
-      .eq("guest_id", guestId)
-      .order("created_at", { ascending: false })
+    void loadBrowserSupabase()
+      .then((supabase) =>
+        supabase
+          .from("crm_interactions")
+          .select("*, author:staff(name)")
+          .eq("guest_id", guestId)
+          .order("created_at", { ascending: false }),
+      )
       .then(({ data, error: loadError }) => {
         if (cancelled) return;
         if (loadError) {

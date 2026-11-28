@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CheckCircle2, Loader2, Play, X } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { loadBrowserSupabase } from "@/lib/supabase/lazy-client";
 import {
   CLEANING_STATUS_LABELS,
   CLEANING_STATUS_STYLES,
@@ -44,12 +44,14 @@ export function CleaningChecklistModal({
   }, []);
 
   useEffect(() => {
-    const supabase = createClient();
+    const supabasePromise = loadBrowserSupabase();
     let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
     let refreshTimer: ReturnType<typeof setTimeout>;
     async function refresh() {
       if (inFlight.current) return;
       const version = revision.current;
+      const supabase = await supabasePromise;
       const [checklist, state] = await Promise.all([
         supabase
           .from("cleaning_task_items")
@@ -78,29 +80,33 @@ export function CleaningChecklistModal({
       refreshTimer = setTimeout(() => void refresh(), 300);
     }
     void refresh();
-    const channel = supabase
-      .channel(`cleaning-checklist-${task.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "cleaning_task_items",
-          filter: `task_id=eq.${task.id}`,
-        },
-        scheduleRefresh,
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "cleaning_tasks",
-          filter: `id=eq.${task.id}`,
-        },
-        scheduleRefresh,
-      )
-      .subscribe();
+    void supabasePromise.then((supabase) => {
+      if (cancelled) return;
+      const channel = supabase
+        .channel(`cleaning-checklist-${task.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "cleaning_task_items",
+            filter: `task_id=eq.${task.id}`,
+          },
+          scheduleRefresh,
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "cleaning_tasks",
+            filter: `id=eq.${task.id}`,
+          },
+          scheduleRefresh,
+        )
+        .subscribe();
+      unsubscribe = () => void supabase.removeChannel(channel);
+    });
     const visibleRefresh = () => {
       if (document.visibilityState === "visible") void refresh();
     };
@@ -113,7 +119,7 @@ export function CleaningChecklistModal({
       clearInterval(poll);
       window.removeEventListener("focus", visibleRefresh);
       document.removeEventListener("visibilitychange", visibleRefresh);
-      void supabase.removeChannel(channel);
+      unsubscribe?.();
     };
   }, [task.id]);
 
