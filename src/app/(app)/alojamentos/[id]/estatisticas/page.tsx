@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentStaff } from "@/lib/current-staff";
-import type { StaffMember } from "@/lib/staff";
+import { loadLaborCosts } from "@/lib/sensitive-data";
 import type {
   ReportingBooking,
   ReportingCleaningTask,
@@ -27,12 +27,10 @@ export default async function AlojamentoEstatisticasPage({
   const roomIds = rooms.map((r) => r.id);
 
   const [
-    { data: staff },
     { data: bookings },
     { data: cleaningTasks },
     { data: maintenanceIssues },
   ] = await Promise.all([
-    supabase.from("staff").select("*"),
     supabase
       .from("bookings")
       .select(
@@ -42,23 +40,31 @@ export default async function AlojamentoEstatisticasPage({
       .order("check_in", { ascending: false }),
     supabase
       .from("cleaning_tasks")
-      .select(
-        "room_id, status, started_at, completed_at, assignee:staff(hourly_rate)",
-      )
+      .select("room_id, status, started_at, completed_at, assigned_to")
       .in("room_id", roomIds),
     supabase
       .from("maintenance_issues")
       .select(
-        "room_id, status, priority, started_at, completed_at, assignee:staff(hourly_rate)",
+        "id, room_id, status, priority, started_at, completed_at, assigned_to",
       )
       .in("room_id", roomIds),
   ]);
 
-  const currentUserId = me.userId ?? "";
-  const staffList = (staff as StaffMember[]) ?? [];
-  const currentStaff = staffList.find((member) => member.id === currentUserId);
-  const permissions = currentStaff?.permissions ?? [];
-  const isAdmin = permissions.includes("equipas");
+  const isAdmin = me.permissions.includes("equipas");
+
+  // Valor/hora e custos de manutenção por uma função segura (só chegam a
+  // quem tem Equipas/Relatórios) e juntados aqui no servidor.
+  const laborCosts = isAdmin
+    ? await loadLaborCosts(supabase)
+    : { rates: new Map<string, number>(), maintenance: new Map() };
+  const withRate = <T extends { assigned_to?: string | null }>(row: T) => ({
+    ...row,
+    assignee: {
+      hourly_rate: row.assigned_to
+        ? (laborCosts.rates.get(row.assigned_to) ?? null)
+        : null,
+    },
+  });
 
   return (
     <RelatoriosClient
@@ -66,13 +72,26 @@ export default async function AlojamentoEstatisticasPage({
       rooms={rooms}
       cleaningTasks={
         isAdmin
-          ? ((cleaningTasks as unknown as ReportingCleaningTask[]) ?? [])
+          ? (
+              (cleaningTasks ?? []) as unknown as (ReportingCleaningTask & {
+                assigned_to: string | null;
+              })[]
+            ).map(withRate)
           : []
       }
       maintenanceIssues={
         isAdmin
-          ? ((maintenanceIssues as unknown as ReportingMaintenanceIssue[]) ??
-            [])
+          ? (
+              (maintenanceIssues ??
+                []) as unknown as (ReportingMaintenanceIssue & {
+                id: string;
+                assigned_to: string | null;
+              })[]
+            ).map((issue) => ({
+              ...withRate(issue),
+              total_cost:
+                laborCosts.maintenance.get(issue.id)?.total_cost ?? null,
+            }))
           : []
       }
       isAdmin={isAdmin}

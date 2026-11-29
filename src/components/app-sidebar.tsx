@@ -87,7 +87,7 @@ export function AppSidebar({
       {open && <button type="button" aria-label="Fechar menu" onClick={onNavigate}
         className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden" />}
       <aside ref={sidebarRef} id="app-navigation" aria-label="Navegação principal" role={open ? "dialog" : undefined} aria-modal={open || undefined}
-        className={`fixed inset-y-0 left-0 z-50 flex h-svh w-64 shrink-0 flex-col border-r border-border bg-[#0b0d13] text-ink transition-[transform,visibility] duration-base ease-standard md:sticky md:top-0 md:z-30 md:visible md:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}>
+        className={`fixed inset-y-0 left-0 z-50 flex h-svh w-64 shrink-0 flex-col border-r border-border bg-canvas text-ink transition-[transform,visibility] duration-base ease-standard md:sticky md:top-0 md:z-30 md:visible md:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}>
         <div className="flex h-[72px] shrink-0 items-center justify-between px-5">
           <Link href="/" onClick={onNavigate} aria-label={`${BRAND.name} — Início`} className="rounded-md">
             <BrandLogo size={30} wordClassName="text-ink" />

@@ -9,8 +9,10 @@ import { ParallaxImage } from "@/components/site/parallax-image";
 import { ReviewsCarousel } from "@/components/site/reviews-carousel";
 import { PropertyCard } from "./property-card";
 
-// Lê da base de dados a cada pedido: propriedades e reviews mudam sem deploy.
-export const dynamic = "force-dynamic";
+// Gerada uma vez e renovada no máximo a cada 60 s: o visitante recebe a
+// página já pronta (rápido) e as alterações a casas/reviews aparecem sozinhas
+// pouco depois, sem deploy.
+export const revalidate = 60;
 
 const PROMISES = [
   "Reserva direta",

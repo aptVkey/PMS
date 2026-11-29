@@ -1,16 +1,18 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Instrument_Serif, Inter_Tight } from "next/font/google";
 
-// Tipografia da marca Noctiva: Geist para interface e títulos (geométrica,
-// técnica, muito legível em tamanhos pequenos) e Geist Mono para números,
-// etiquetas e dados — a "voz de terminal" da plataforma.
-export const brandSans = Geist({
+// Tipografia Noctiva — a mesma família editorial da Estadia Direta:
+// Instrument Serif para títulos (calma, de revista) e Inter Tight para a
+// interface, números e etiquetas (compacta, muito legível em tamanho pequeno).
+export const brandSerif = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-brand-sans",
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-brand-serif",
   display: "swap",
 });
 
-export const brandMono = Geist_Mono({
+export const brandSans = Inter_Tight({
   subsets: ["latin"],
-  variable: "--font-brand-mono",
+  variable: "--font-brand-sans",
   display: "swap",
 });

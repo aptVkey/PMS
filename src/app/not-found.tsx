@@ -23,7 +23,7 @@ export default function NotFound() {
         <div className="mt-10 flex flex-wrap gap-3">
           <Link
             href="/"
-            className="rounded-pill bg-action px-6 py-3 text-[14px] font-semibold text-on-primary shadow-[0_0_0_1px_rgba(209,254,73,0.4),0_14px_40px_-14px_rgba(209,254,73,0.7)] hover:bg-action-hover"
+            className="rounded-pill bg-action px-6 py-3 text-[14px] font-semibold text-on-primary shadow-[0_12px_28px_-14px_rgba(163,70,42,0.6)] hover:bg-action-hover"
           >
             Voltar à {BRAND.name} →
           </Link>

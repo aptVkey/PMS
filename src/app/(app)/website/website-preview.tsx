@@ -196,7 +196,7 @@ export function WebsitePreview({
         <div
           className={`relative w-full overflow-hidden bg-white transition-[max-width] duration-500 ease-standard ${
             width
-              ? "rounded-[28px] border-[6px] border-[#2a3040] shadow-popover"
+              ? "rounded-[28px] border-[6px] border-ink shadow-popover"
               : "rounded-md border border-border"
           }`}
           style={{ maxWidth: width ? width + 12 : "100%" }}

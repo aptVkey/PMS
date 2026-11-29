@@ -3,50 +3,55 @@
 @theme {
   /* ======================================================================
      Noctiva — "Cada noite conta."
-     Tema escuro de terminal: noite profunda + sinal lima + aurora violeta.
+     Identidade editorial e quente, partilhada com a Estadia Direta:
+     papel creme, tinta quase preta e terracota.
      ====================================================================== */
 
-  /* Sinal (cor de marca e ações) */
-  --color-primary: #d1fe49;
-  --color-on-primary: #0a0d06;
-  --color-primary-hover: #e2ff86;
-  --color-action: #d1fe49;
-  --color-action-hover: #e2ff86;
+  /* Terracota (cor de marca e ações) */
+  --color-primary: #a3462a;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #87371f;
+  --color-action: #a3462a;
+  --color-action-hover: #87371f;
 
-  /* Aurora (acento secundário) e destaque */
-  --color-aurora: #8f8cff;
-  --color-highlight: #ffb547;
-  --color-highlight-ink: #ffd28a;
+  /* Acento secundário (gráficos, "em curso") e destaque ocre */
+  --color-aurora: #4f6a86;
+  --color-highlight: #c07a26;
+  --color-highlight-ink: #7a4a12;
 
-  /* Texto */
-  --color-ink: #eef1f6;
-  --color-ink-muted: #a9b0bd;
-  --color-ink-subdued: #838b9b;
+  /* Tinta */
+  --color-ink: #1d1a16;
+  --color-ink-muted: #554e45;
+  --color-ink-subdued: #6f675c;
 
-  /* Superfícies */
-  --color-canvas: #10131a;
-  --color-surface-1: #090b10;
-  --color-surface-2: #1a1f2a;
-  --color-border: #242a37;
+  /* Papel */
+  --color-canvas: #faf7f2;
+  --color-surface-1: #f1ebe2;
+  --color-surface-2: #e8dfd2;
+  --color-border: #ddd2c2;
 
   /* Semântica */
-  --color-review-score: #8f8cff;
-  --color-success: #3ee09a;
-  --color-error: #ff5d6e;
+  --color-review-score: #1d1a16;
+  --color-success: #2f7a3a;
+  --color-error: #b3261e;
 
-  /* Tipografia */
+  /* Tipografia: Inter Tight para tudo o que é interface; Instrument Serif
+     nos títulos. "Mono" (etiquetas e números) usa a mesma sans com
+     algarismos tabulares — sem uma terceira família. */
   --font-sans:
     var(--font-brand-sans), -apple-system, BlinkMacSystemFont, "Helvetica Neue",
     Arial, sans-serif;
+  --font-serif: var(--font-brand-serif), "Iowan Old Style", Georgia, serif;
   --font-mono:
-    var(--font-brand-mono), ui-monospace, "SF Mono", Menlo, monospace;
+    var(--font-brand-sans), -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+    Arial, sans-serif;
 
-  --text-display: 36px;
-  --text-display--line-height: 1.1;
-  --text-display--letter-spacing: -0.035em;
+  --text-display: 40px;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.02em;
 
   --text-body: 14px;
-  --text-body--line-height: 1.45;
+  --text-body--line-height: 1.5;
   --text-body--letter-spacing: -0.005em;
 
   /* Raios */
@@ -55,11 +60,10 @@
   --radius-lg: 16px;
   --radius-pill: 9999px;
 
-  /* Sombras (no escuro valem mais as arestas de luz do que a sombra) */
-  --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-elevated: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
-  --shadow-popover: 0 30px 80px -20px rgba(0, 0, 0, 0.85);
+  /* Sombras suaves, cor de tinta */
+  --shadow-card: 0 1px 2px rgba(29, 26, 22, 0.05);
+  --shadow-elevated: 0 18px 50px -20px rgba(29, 26, 22, 0.3);
+  --shadow-popover: 0 30px 80px -24px rgba(29, 26, 22, 0.35);
 
   /* Movimento */
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
@@ -68,8 +72,8 @@
 }
 
 html {
-  color-scheme: dark;
-  background: #090b10;
+  color-scheme: light;
+  background: #f1ebe2;
 }
 
 body {
@@ -92,26 +96,24 @@ body {
   cursor: not-allowed;
 }
 .app-content h1 {
-  font-size: clamp(24px, 2.2vw, 30px);
-  line-height: 1.2;
-  letter-spacing: -0.035em;
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 3vw, 44px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 .app-ui .shadow-card {
   box-shadow: var(--shadow-card);
 }
 .app-ui :where(button, a).bg-action {
-  box-shadow:
-    0 0 0 1px rgba(209, 254, 73, 0.4),
-    0 10px 30px -12px rgba(209, 254, 73, 0.55);
+  box-shadow: 0 8px 20px -12px rgba(163, 70, 42, 0.55);
   transition:
     background-color var(--duration-base),
     box-shadow var(--duration-base),
     transform var(--duration-fast);
 }
 .app-ui :where(button, a).bg-action:hover:not(:disabled) {
-  box-shadow:
-    0 0 0 1px rgba(226, 255, 134, 0.7),
-    0 14px 36px -10px rgba(209, 254, 73, 0.7);
+  box-shadow: 0 12px 26px -12px rgba(163, 70, 42, 0.65);
 }
 .app-ui :where(button, a).bg-action:active:not(:disabled) {
   transform: translateY(1px);
@@ -206,7 +208,9 @@ body {
 .app-ui .fixed.inset-0:has(> .shadow-popover) {
   backdrop-filter: blur(3px);
 }
-.app-ui .fixed.inset-0 > .shadow-popover {
+/* Modais centrados: altura máxima. As gavetas laterais (justify-end)
+   ocupam a altura toda. */
+.app-ui .fixed.inset-0:not(.justify-end) > .shadow-popover {
   max-height: 90svh;
 }
 
@@ -254,7 +258,7 @@ body {
   padding: 16px 24px 20px;
   border-top: 1px solid var(--color-border);
   background: var(--color-canvas);
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 -10px 30px rgba(29, 26, 22, 0.08);
 }
 
 .ui-form-modal .ui-form-section-title {
@@ -510,8 +514,8 @@ html:has(.site-theme) {
    Noctiva — sistema visual da plataforma de gestão.
    ========================================================================== */
 ::selection {
-  background: rgba(209, 254, 73, 0.28);
-  color: #ffffff;
+  background: #a3462a;
+  color: #faf7f2;
 }
 
 /* Defaults em @layer base para que as utilities do Tailwind continuem a mandar. */
@@ -535,10 +539,10 @@ html:has(.site-theme) {
   }
   :is(.app-ui, .ui-form-modal, .nx-brand) {
     accent-color: var(--color-action);
-    scrollbar-color: #2b3242 transparent;
+    scrollbar-color: #d3c6b3 transparent;
     font-feature-settings: "ss01", "cv11";
   }
-  /* O anel de foco com offset usa o fundo escuro (o Tailwind assume branco). */
+  /* O anel de foco com offset usa a cor do papel (o Tailwind assume branco). */
   :where(.app-ui, .ui-form-modal, .nx-brand) * {
     --tw-ring-offset-color: var(--color-canvas);
   }
@@ -556,45 +560,47 @@ html:has(.site-theme) {
   ):focus-visible {
   border-color: var(--color-action);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(209, 254, 73, 0.16);
+  box-shadow: 0 0 0 3px rgba(163, 70, 42, 0.14);
 }
 
-/* Destaque âmbar com texto escuro quando o fundo é sólido. */
+/* Destaque ocre com texto claro quando o fundo é sólido. */
 .bg-highlight.text-highlight-ink {
-  color: #1d1505;
+  color: #ffffff;
 }
 
-.app-content h1 {
-  font-weight: 600;
-  letter-spacing: -0.045em;
+/* Etiquetas e números ("mono"): mesma sans, algarismos tabulares. */
+.app-ui .font-mono,
+.ui-form-modal .font-mono {
+  font-variant-numeric: tabular-nums;
 }
 .app-ui .ui-stat {
   font-feature-settings: "tnum", "ss01";
 }
 
-/* Assinatura da marca: os títulos de página terminam num ponto de Sinal,
-   como em "Cada noite conta." */
+/* Assinatura da marca: os títulos de página terminam num ponto de
+   terracota, como em "Cada noite conta." */
 .app-content h1::after {
   content: ".";
   color: var(--color-action);
 }
 
-/* Títulos de secção: marcador de Sinal antes do título. */
+/* Títulos de secção: serifada editorial com um ponto de terracota. */
 .app-content h2[class="text-[18px] font-bold text-ink"] {
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 .app-content h2[class="text-[18px] font-bold text-ink"]::before {
   content: "";
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   margin-right: 10px;
-  border-radius: 2px;
+  border-radius: 9999px;
   vertical-align: middle;
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   background: var(--color-action);
-  box-shadow: 0 0 10px rgba(209, 254, 73, 0.7);
 }
 
 /* Barras de distribuição: crescem a partir da esquerda. */
@@ -619,7 +625,7 @@ html:has(.site-theme) {
   }
 }
 
-/* Separadores (segmented control): o ativo ganha um halo de Sinal. */
+/* Separadores (segmented control): o ativo ganha um contorno subtil. */
 .app-ui .ui-segmented > button {
   transition:
     background-color var(--duration-base),
@@ -627,9 +633,7 @@ html:has(.site-theme) {
     box-shadow var(--duration-base);
 }
 .app-ui .ui-segmented > button.bg-surface-2 {
-  box-shadow:
-    inset 0 0 0 1px rgba(209, 254, 73, 0.22),
-    0 0 22px -8px rgba(209, 254, 73, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(29, 26, 22, 0.08);
 }
 
 /* Painéis: a aresta acende ligeiramente ao passar o rato. */
@@ -637,13 +641,14 @@ html:has(.site-theme) {
   transition: border-color var(--duration-base);
 }
 .app-content :where(.rounded-lg.border.bg-canvas):hover {
-  border-color: #2e3545;
+  border-color: #cfc1ad;
 }
 
 /* Modais e gavetas: o fundo escurece com desfoque e o painel entra suave. */
 .app-ui .fixed.inset-0.bg-black\/40,
-body > .fixed.inset-0.bg-black\/40 {
-  background-color: rgba(3, 4, 7, 0.7);
+body > .fixed.inset-0.bg-black\/40,
+.app-ui .fixed.inset-0.bg-black\/60 {
+  background-color: rgba(29, 26, 22, 0.38);
   backdrop-filter: blur(3px);
   animation: nx-fade 220ms ease-out backwards;
 }
@@ -655,14 +660,9 @@ body > .fixed.inset-0.bg-black\/40 {
   content: "";
   position: absolute;
   z-index: 2;
-  inset: 0 24px auto;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(209, 254, 73, 0.6),
-    transparent
-  );
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--color-action);
   pointer-events: none;
 }
 .ui-form-modal {
@@ -672,7 +672,7 @@ body > .fixed.inset-0.bg-black\/40 {
   animation: nx-drawer-in 420ms var(--ease-standard) backwards;
 }
 
-/* Fundo ambiente: grelha fina + luz de aurora a derivar devagar. */
+/* Fundo ambiente: grão de papel muito subtil + luz quente no topo. */
 .nx-ambient {
   position: fixed;
   inset: 0;
@@ -684,36 +684,19 @@ body > .fixed.inset-0.bg-black\/40 {
   content: "";
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(
-    ellipse 80% 60% at 50% 0%,
-    #000 20%,
-    transparent 75%
-  );
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.11 0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 .nx-ambient::after {
   content: "";
   position: absolute;
   inset: -20%;
-  background:
-    radial-gradient(
-      40% 35% at 20% 0%,
-      rgba(143, 140, 255, 0.16),
-      transparent 70%
-    ),
-    radial-gradient(
-      30% 30% at 90% 5%,
-      rgba(209, 254, 73, 0.08),
-      transparent 70%
-    ),
-    radial-gradient(
-      35% 30% at 60% 100%,
-      rgba(62, 224, 154, 0.05),
-      transparent 70%
-    );
+  background: radial-gradient(
+    40% 30% at 70% 0%,
+    rgba(192, 122, 38, 0.08),
+    transparent 70%
+  );
 }
 
 /* Entrada de página e cascata dos blocos em grelha. */
@@ -757,20 +740,16 @@ body > .fixed.inset-0.bg-black\/40 {
   content: "";
   position: absolute;
   inset: -1px -1px auto;
-  height: 1px;
+  height: 2px;
   border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(209, 254, 73, 0.7),
-    transparent
-  );
+  background: var(--color-action);
   opacity: 0;
   transition: opacity var(--duration-base);
 }
 .nx-card:hover {
-  border-color: #313848;
+  border-color: #cfc1ad;
   transform: translateY(-2px);
+  box-shadow: var(--shadow-elevated);
 }
 .nx-card:hover::before {
   opacity: 1;
@@ -790,7 +769,6 @@ body > .fixed.inset-0.bg-black\/40 {
   height: 18px;
   border-radius: 0 3px 3px 0;
   background: var(--color-action);
-  box-shadow: 0 0 14px 2px rgba(209, 254, 73, 0.55);
   opacity: 0;
   pointer-events: none;
   will-change: transform;
@@ -821,7 +799,7 @@ body > .fixed.inset-0.bg-black\/40 {
 
 /* Texto com gradiente de marca. */
 .nx-gradient-text {
-  background: linear-gradient(100deg, #ffffff 10%, #d1fe49 55%, #8f8cff 95%);
+  background: linear-gradient(100deg, #1d1a16 20%, #a3462a 70%, #c07a26 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -844,9 +822,7 @@ body > .fixed.inset-0.bg-black\/40 {
 
 /* Botão do assistente: orbe com halo a respirar. */
 .nx-orb {
-  box-shadow:
-    0 0 0 1px rgba(209, 254, 73, 0.4),
-    0 18px 50px -12px rgba(143, 140, 255, 0.6);
+  box-shadow: 0 18px 40px -14px rgba(29, 26, 22, 0.45);
 }
 
 /* Esqueleto de carregamento. */
@@ -864,16 +840,16 @@ body > .fixed.inset-0.bg-black\/40 {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.045),
+    rgba(29, 26, 22, 0.05),
     transparent
   );
   animation: nx-shimmer 1.6s ease-in-out infinite;
 }
 
 /* React Flow (editor de fluxos de e-mail) no tema Noctiva. */
-.app-ui .react-flow.dark {
+.app-ui .react-flow {
   --xy-background-color: var(--color-surface-1);
-  --xy-edge-stroke: #3a4254;
+  --xy-edge-stroke: #c4b6a2;
   --xy-edge-stroke-selected: var(--color-action);
   --xy-connectionline-stroke: var(--color-action);
   --xy-node-background-color: var(--color-canvas);
@@ -886,10 +862,10 @@ body > .fixed.inset-0.bg-black\/40 {
   --xy-controls-button-color: var(--color-ink-muted);
   --xy-controls-button-color-hover: var(--color-ink);
   --xy-controls-button-border-color: var(--color-border);
-  --xy-selection-background-color: rgba(209, 254, 73, 0.06);
-  --xy-selection-border: 1px dashed rgba(209, 254, 73, 0.5);
+  --xy-selection-background-color: rgba(163, 70, 42, 0.06);
+  --xy-selection-border: 1px dashed rgba(163, 70, 42, 0.5);
 }
-.app-ui .react-flow.dark .react-flow__controls {
+.app-ui .react-flow .react-flow__controls {
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -968,10 +944,10 @@ body > .fixed.inset-0.bg-black\/40 {
 @keyframes nx-twinkle {
   0%,
   100% {
-    filter: drop-shadow(0 0 0 rgba(209, 254, 73, 0));
+    filter: drop-shadow(0 0 0 rgba(224, 122, 82, 0));
   }
   50% {
-    filter: drop-shadow(0 0 4px rgba(209, 254, 73, 0.9));
+    filter: drop-shadow(0 0 4px rgba(224, 122, 82, 0.9));
   }
 }
 @keyframes nx-marquee {

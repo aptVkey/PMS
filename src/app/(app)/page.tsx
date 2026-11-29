@@ -13,6 +13,10 @@ import { KpiCard } from "@/components/kpi-card";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionPermissions } from "@/lib/permissions";
+import {
+  MAINTENANCE_PUBLIC_COLUMNS,
+  loadGuestNames,
+} from "@/lib/sensitive-data";
 import { formatDateLabel, todayISO } from "@/lib/date-utils";
 import {
   BOOKING_STATUS_LABELS,
@@ -74,7 +78,7 @@ export default async function DashboardPage() {
     supabase.rpc("dashboard_metrics", { p_today: today }),
     supabase
       .from("bookings")
-      .select("id, check_in, status, room:rooms(name), guest:guests(name)")
+      .select("id, check_in, status, guest_id, room:rooms(name)")
       .neq("status", "cancelada")
       .gte("check_in", today)
       .order("check_in")
@@ -87,7 +91,9 @@ export default async function DashboardPage() {
       .limit(PENDING_TASKS_LIMIT),
     supabase
       .from("maintenance_issues")
-      .select("*, room:rooms(name), assignee:staff(name)")
+      .select(
+        `${MAINTENANCE_PUBLIC_COLUMNS}, room:rooms(name), assignee:staff(name)`,
+      )
       .neq("status", "resolvido")
       .order("created_at")
       .limit(PENDING_TASKS_LIMIT),
@@ -159,7 +165,22 @@ export default async function DashboardPage() {
     },
   ];
 
-  const upcomingBookings = (upcomingData as unknown as UpcomingBooking[]) ?? [];
+  // Só o nome do hóspede, por uma função segura: o painel é visto por toda a
+  // equipa, mas a ficha completa só por quem tem Hóspedes/Reservas.
+  const upcomingRaw =
+    (upcomingData as unknown as (Omit<UpcomingBooking, "guest"> & {
+      guest_id: string | null;
+    })[]) ?? [];
+  const upcomingNames = await loadGuestNames(
+    supabase,
+    upcomingRaw.map((booking) => booking.guest_id),
+  );
+  const upcomingBookings: UpcomingBooking[] = upcomingRaw.map((booking) => {
+    const name = booking.guest_id
+      ? upcomingNames.get(booking.guest_id)
+      : undefined;
+    return { ...booking, guest: name ? { name } : null };
+  });
 
   const cleaningTasks = (cleaningTasksData as unknown as CleaningTask[]) ?? [];
   const maintenanceIssues =

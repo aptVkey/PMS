@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { ArrowLeft, BedDouble, Bath, Check, Moon, Users } from "lucide-react";
 import { SiteFrame } from "@/components/site/site-frame";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -15,26 +16,30 @@ import { PhotoMosaic } from "./photo-mosaic";
 // A página é pública, por isso lê com a chave de serviço — o papel `anon` não
 // tem acesso às tabelas. Em contrapartida, só se selecciona o que pode ser
 // público, e só de unidades publicadas.
-async function loadProperty(id: string) {
+// cache(): o título (generateMetadata) e a página pedem os mesmos dados no
+// mesmo pedido — assim a base de dados só é consultada uma vez.
+const loadProperty = cache(async (id: string) => {
   const admin = createAdminClient();
   if (!admin) return null;
 
-  const { data: property } = await admin
-    .from("properties")
-    .select("id, name, property_type, description")
-    .eq("id", id)
-    .maybeSingle();
+  // Alojamento e unidades em paralelo (as unidades só precisam do id).
+  const [{ data: property }, { data: rooms }] = await Promise.all([
+    admin
+      .from("properties")
+      .select("id, name, property_type, description")
+      .eq("id", id)
+      .maybeSingle(),
+    admin
+      .from("rooms")
+      .select(
+        "id, property_id, name, type, description, capacity_adults, capacity_children, capacity_infants, bedrooms, bathrooms, size_m2, base_price, currency, min_stay_nights, amenities, photos",
+      )
+      .eq("property_id", id)
+      .eq("is_published", true)
+      .order("name"),
+  ]);
 
   if (!property) return null;
-
-  const { data: rooms } = await admin
-    .from("rooms")
-    .select(
-      "id, property_id, name, type, description, capacity_adults, capacity_children, capacity_infants, bedrooms, bathrooms, size_m2, base_price, currency, min_stay_nights, amenities, photos",
-    )
-    .eq("property_id", id)
-    .eq("is_published", true)
-    .order("name");
 
   const roomIds = (rooms ?? []).map((r) => r.id);
 
@@ -49,7 +54,9 @@ async function loadProperty(id: string) {
             .from("bookings")
             .select("room_id, check_in, check_out")
             .in("room_id", roomIds)
-            .neq("status", "cancelada"),
+            .neq("status", "cancelada")
+            // Estadias já terminadas não bloqueiam nada no calendário.
+            .gte("check_out", new Date().toISOString().slice(0, 10)),
         ])
       : [{ data: [] }, { data: [] }, { data: [] }];
 
@@ -64,7 +71,7 @@ async function loadProperty(id: string) {
     bookings:
       (bookings as Pick<Booking, "room_id" | "check_in" | "check_out">[]) ?? [],
   };
-}
+});
 
 export async function generateMetadata({
   params,
@@ -95,14 +102,17 @@ export default async function PublicPropertyPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const data = await loadProperty(id);
+  // Dados da casa e configuração de pagamentos em paralelo. A Stripe é
+  // configurada na tab de Integrações, com o env como alternativa.
+  const [data, stripe] = await Promise.all([
+    loadProperty(id),
+    createStripeClient(),
+  ]);
 
   if (!data) notFound();
 
   const { property, rooms, periods, dailyPrices, bookings } = data;
-
-  // Configurado pela tab de Integrações, com o env como alternativa.
-  const paymentsEnabled = Boolean(await createStripeClient());
+  const paymentsEnabled = Boolean(stripe);
 
   const currencyFormatter = new Intl.NumberFormat("pt-PT", {
     style: "currency",

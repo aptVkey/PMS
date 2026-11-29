@@ -243,7 +243,7 @@ export function RevenueChart({
               {hoveredPoint && hovered !== null && (
                 <>
                   <span
-                    className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas bg-action shadow-[0_0_12px_rgba(209,254,73,0.8)]"
+                    className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas bg-action shadow-[0_0_0_4px_rgba(163,70,42,0.18)]"
                     style={{
                       left: `${(geometry.x(hovered) / VIEW_W) * 100}%`,
                       top: `${(geometry.y(hoveredPoint.value) / VIEW_H) * 100}%`,

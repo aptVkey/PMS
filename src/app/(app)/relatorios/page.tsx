@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { getCurrentStaff } from "@/lib/current-staff";
-import type { StaffMember } from "@/lib/staff";
+import { loadLaborCosts } from "@/lib/sensitive-data";
 import type {
   ReportingBooking,
   ReportingCleaningTask,
@@ -15,13 +15,11 @@ export default async function RelatoriosPage() {
   const me = await getCurrentStaff();
 
   const [
-    { data: staff },
     { data: rooms },
     { data: bookings },
     { data: cleaningTasks },
     { data: maintenanceIssues },
   ] = await Promise.all([
-    supabase.from("staff").select("*"),
     supabase.from("rooms").select("id, name"),
     fetchAll((from, to) =>
       supabase
@@ -36,24 +34,30 @@ export default async function RelatoriosPage() {
     fetchAll((from, to) =>
       supabase
         .from("cleaning_tasks")
-        .select(
-          "id, status, started_at, completed_at, assignee:staff(hourly_rate)",
-        )
+        .select("id, status, started_at, completed_at, assigned_to")
         .order("id")
         .range(from, to),
     ),
     supabase
       .from("maintenance_issues")
-      .select(
-        "status, priority, started_at, completed_at, total_cost, assignee:staff(hourly_rate)",
-      ),
+      .select("id, status, priority, started_at, completed_at, assigned_to"),
   ]);
 
-  const currentUserId = me.userId ?? "";
-  const staffList = (staff as StaffMember[]) ?? [];
-  const currentStaff = staffList.find((member) => member.id === currentUserId);
-  const permissions = currentStaff?.permissions ?? [];
-  const isAdmin = permissions.includes("equipas");
+  const isAdmin = me.permissions.includes("equipas");
+
+  // Valor/hora e custos de manutenção por uma função segura (só chegam a
+  // quem tem Equipas/Relatórios) e juntados aqui no servidor.
+  const laborCosts = isAdmin
+    ? await loadLaborCosts(supabase)
+    : { rates: new Map<string, number>(), maintenance: new Map() };
+  const withRate = <T extends { assigned_to?: string | null }>(row: T) => ({
+    ...row,
+    assignee: {
+      hourly_rate: row.assigned_to
+        ? (laborCosts.rates.get(row.assigned_to) ?? null)
+        : null,
+    },
+  });
 
   const { data: cleaningResults } = isAdmin
     ? await supabase.from("cleaning_task_results").select("task_id, total_cost")
@@ -64,8 +68,12 @@ export default async function RelatoriosPage() {
   const cleaningWithResults = (
     (cleaningTasks ?? []) as unknown as (ReportingCleaningTask & {
       id: string;
+      assigned_to: string | null;
     })[]
-  ).map((task) => ({ ...task, result: resultByTask.get(task.id) ?? null }));
+  ).map((task) => ({
+    ...withRate(task),
+    result: resultByTask.get(task.id) ?? null,
+  }));
 
   return (
     <RelatoriosClient
@@ -74,8 +82,17 @@ export default async function RelatoriosPage() {
       cleaningTasks={isAdmin ? cleaningWithResults : []}
       maintenanceIssues={
         isAdmin
-          ? ((maintenanceIssues as unknown as ReportingMaintenanceIssue[]) ??
-            [])
+          ? (
+              (maintenanceIssues ??
+                []) as unknown as (ReportingMaintenanceIssue & {
+                id: string;
+                assigned_to: string | null;
+              })[]
+            ).map((issue) => ({
+              ...withRate(issue),
+              total_cost:
+                laborCosts.maintenance.get(issue.id)?.total_cost ?? null,
+            }))
           : []
       }
       isAdmin={isAdmin}

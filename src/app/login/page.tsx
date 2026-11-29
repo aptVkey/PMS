@@ -27,7 +27,7 @@ export default function LoginPage() {
       <section className="relative hidden flex-col justify-between overflow-hidden border-r border-border p-12 md:flex md:w-[55%] xl:p-16">
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-40 top-1/2 h-[620px] w-[620px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(143,140,255,0.22),transparent_62%)] blur-2xl"
+          className="pointer-events-none absolute -right-40 top-1/2 h-[620px] w-[620px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(192,122,38,0.16),transparent_62%)] blur-2xl"
         />
         <BrandLogo size={34} animated wordClassName="text-ink" />
 
@@ -35,10 +35,10 @@ export default function LoginPage() {
           <p className="ui-eyebrow mb-6 font-mono text-[11px] uppercase tracking-[0.2em] text-action">
             {BRAND.motto}
           </p>
-          <h1 className="text-[clamp(52px,6vw,92px)] font-semibold leading-[0.92] tracking-[-0.06em]">
+          <h1 className="font-serif text-[clamp(60px,7vw,112px)] font-normal leading-[0.92] tracking-[-0.02em]">
             Cada noite
             <br />
-            <span className="nx-gradient-text">conta.</span>
+            <em className="text-action">conta.</em>
           </h1>
           <p className="mt-8 max-w-md text-[16px] leading-relaxed text-ink-muted">
             {BRAND.description} Feito para quem gere alojamento local como quem
@@ -78,7 +78,7 @@ export default function LoginPage() {
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subdued">
                 Acesso seguro
               </p>
-              <h2 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.04em] text-ink">
+              <h2 className="mt-2 font-serif text-[36px] font-normal leading-tight tracking-[-0.01em] text-ink">
                 Bem-vindo de volta
               </h2>
               <p className="mt-1.5 text-body text-ink-muted">

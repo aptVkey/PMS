@@ -32,12 +32,12 @@ export function BrandMark({
         width="31"
         height="31"
         rx="9"
-        className="fill-[var(--nx-mark-bg,#0f1218)] stroke-[var(--nx-mark-rim,rgba(255,255,255,0.1))]"
+        className="fill-[var(--nx-mark-bg,#1d1a16)] stroke-[var(--nx-mark-rim,transparent)]"
       />
       <path
         className="nx-mark-stroke"
         d="M9.5 22.5V9.5L22.5 22.5V11.5"
-        stroke="var(--nx-mark-ink,#eef1f6)"
+        stroke="var(--nx-mark-ink,#f6f1ea)"
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -48,7 +48,7 @@ export function BrandMark({
         cx="22.5"
         cy="7.6"
         r="2.1"
-        fill="var(--nx-mark-accent,#d1fe49)"
+        fill="var(--nx-mark-accent,#e07a52)"
       />
     </svg>
   );
@@ -69,10 +69,10 @@ export function BrandLogo({
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <BrandMark size={size} animated={animated} />
       <span
-        className={`font-semibold tracking-[-0.045em] ${wordClassName}`}
-        style={{ fontSize: size * 0.66 }}
+        className={`font-serif leading-none tracking-[-0.01em] ${wordClassName}`}
+        style={{ fontSize: size * 0.86 }}
       >
-        noctiva
+        Noctiva<span className="text-action">.</span>
       </span>
     </span>
   );

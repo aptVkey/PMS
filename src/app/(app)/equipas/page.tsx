@@ -8,6 +8,12 @@ import type {
 } from "@/lib/cleaning";
 import { addDaysISO, todayISO } from "@/lib/date-utils";
 import type { MaintenanceIssue } from "@/lib/maintenance";
+import {
+  MAINTENANCE_PUBLIC_COLUMNS,
+  STAFF_PUBLIC_COLUMNS,
+  loadGuestNames,
+  loadLaborCosts,
+} from "@/lib/sensitive-data";
 import { EquipasClient } from "./equipas-client";
 
 export default async function EquipasPage() {
@@ -21,13 +27,14 @@ export default async function EquipasPage() {
     { data: cleaningTasks },
     { data: maintenanceIssues },
     { data: progressRows },
+    laborCosts,
   ] = await Promise.all([
-    supabase.from("staff").select("*").order("created_at"),
+    supabase.from("staff").select(STAFF_PUBLIC_COLUMNS).order("created_at"),
     supabase.from("rooms").select("id, name").order("name"),
     supabase
       .from("cleaning_tasks")
       .select(
-        "*, room:rooms(name), assignee:staff(name, hourly_rate), booking:bookings(guest:guests(name))",
+        "*, room:rooms(name), assignee:staff(name), booking:bookings(guest_id)",
       )
       // Só a janela que o ecrã usa (o histórico completo está nos
       // Relatórios): ler tudo crescia sem fim e, a partir de 1000 linhas,
@@ -37,13 +44,17 @@ export default async function EquipasPage() {
       .order("task_date"),
     supabase
       .from("maintenance_issues")
-      .select("*, room:rooms(name), assignee:staff(name, hourly_rate)")
+      .select(
+        `${MAINTENANCE_PUBLIC_COLUMNS}, room:rooms(name), assignee:staff(name)`,
+      )
       .order("created_at"),
     // Progresso da checklist por tarefa, numa janela à volta de hoje.
     supabase.rpc("cleaning_task_progress", {
       p_from: addDaysISO(todayISO(), -14),
       p_to: addDaysISO(todayISO(), 60),
     }),
+    // Valor/hora e custos: só chegam a quem tem Equipas/Relatórios.
+    loadLaborCosts(supabase),
   ]);
 
   const cleaningProgress: Record<string, CleaningProgress> = {};
@@ -53,7 +64,12 @@ export default async function EquipasPage() {
   }
 
   const currentUserId = me.userId ?? "";
-  const staffList = (staff as StaffMember[]) ?? [];
+  const staffList = ((staff ?? []) as Omit<StaffMember, "hourly_rate">[]).map(
+    (member) => ({
+      ...member,
+      hourly_rate: laborCosts.rates.get(member.id) ?? null,
+    }),
+  ) as StaffMember[];
   const currentStaff = staffList.find((member) => member.id === currentUserId);
   const permissions = currentStaff?.permissions ?? [];
   const isAdmin = permissions.includes("equipas");
@@ -75,7 +91,34 @@ export default async function EquipasPage() {
       result,
     ]),
   );
-  const cleaningTasksRaw = (cleaningTasks as unknown as CleaningTask[]) ?? [];
+  // Nome do hóspede da saída: só o nome, por uma função segura (a equipa
+  // de limpeza não tem acesso à ficha completa dos hóspedes).
+  type RawTask = Omit<CleaningTask, "assignee" | "booking"> & {
+    assignee: { name: string } | null;
+    booking: { guest_id: string | null } | null;
+  };
+  const rawTasks = (cleaningTasks as unknown as RawTask[]) ?? [];
+  const guestNames = await loadGuestNames(
+    supabase,
+    rawTasks.map((task) => task.booking?.guest_id),
+  );
+  const cleaningTasksRaw: CleaningTask[] = rawTasks.map((task) => {
+    const guestName = task.booking?.guest_id
+      ? guestNames.get(task.booking.guest_id)
+      : undefined;
+    return {
+      ...task,
+      assignee: task.assignee
+        ? {
+            ...task.assignee,
+            hourly_rate: task.assigned_to
+              ? (laborCosts.rates.get(task.assigned_to) ?? null)
+              : null,
+          }
+        : null,
+      booking: guestName ? { guest: { name: guestName } } : null,
+    } as CleaningTask;
+  });
   const cleaningTasksForClient = isAdmin
     ? cleaningTasksRaw.map((task) => ({
         ...task,
@@ -88,8 +131,28 @@ export default async function EquipasPage() {
           : null,
       }));
 
-  const maintenanceIssuesRaw =
-    (maintenanceIssues as unknown as MaintenanceIssue[]) ?? [];
+  type RawIssue = Omit<
+    MaintenanceIssue,
+    "assignee" | "hourly_rate_snapshot" | "total_cost"
+  > & { assignee: { name: string } | null };
+  const maintenanceIssuesRaw: MaintenanceIssue[] = (
+    (maintenanceIssues as unknown as RawIssue[]) ?? []
+  ).map((issue) => {
+    const costs = laborCosts.maintenance.get(issue.id);
+    return {
+      ...issue,
+      hourly_rate_snapshot: costs?.hourly_rate_snapshot ?? null,
+      total_cost: costs?.total_cost ?? null,
+      assignee: issue.assignee
+        ? {
+            ...issue.assignee,
+            hourly_rate: issue.assigned_to
+              ? (laborCosts.rates.get(issue.assigned_to) ?? null)
+              : null,
+          }
+        : null,
+    };
+  });
   const maintenanceIssuesForClient = isAdmin
     ? maintenanceIssuesRaw
     : maintenanceIssuesRaw.map((issue) => ({
