@@ -105,7 +105,18 @@ export function GuestRow({
 
   return (
     <>
-      <tr className="border-b border-border last:border-0">
+      <tr
+        onClick={(event) => {
+          // A linha toda abre a ficha; botões, links e campos mantêm a sua ação.
+          const target = event.target as HTMLElement;
+          if (target.closest("a, button, input, select, textarea, label")) {
+            return;
+          }
+          onOpen();
+        }}
+        title="Abrir ficha do cliente"
+        className="cursor-pointer border-b border-border transition-colors duration-fast ease-standard last:border-0 hover:bg-surface-2/60"
+      >
         {/* Cliente */}
         <td className="min-w-[240px] px-4 py-3">
           <div className="flex items-start gap-3">

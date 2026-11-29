@@ -24,6 +24,7 @@ import {
   type CustomerSegment,
 } from "@/lib/crm-metrics";
 import { buildTaskSuggestions } from "@/lib/crm-suggestions";
+import { ModalPortal } from "@/components/modal-portal";
 import { CrmOverview } from "./crm-overview";
 import type { GuestBooking } from "./page";
 import { GuestsTab } from "./guests-tab";
@@ -343,22 +344,24 @@ export function HospedesClient({
       )}
 
       {openGuest && (
-        <GuestProfileDrawer
-          key={openGuest.id}
-          guest={openGuest}
-          bookings={bookings.filter((b) => b.guest_id === openGuest.id)}
-          stats={statsByGuest.get(openGuest.id) ?? EMPTY_STATS}
-          profile={profiles.get(openGuest.id)}
-          tags={tags}
-          guestTagIds={manualTagIdsByGuest.get(openGuest.id) ?? []}
-          autoTags={ruleTags.filter((t) =>
-            (ruleIdsByGuest.get(openGuest.id) ?? []).includes(t.id),
-          )}
-          tasks={tasks.filter((t) => t.guest_id === openGuest.id)}
-          staff={staff}
-          today={today}
-          onClose={() => setOpenGuestId(null)}
-        />
+        <ModalPortal>
+          <GuestProfileDrawer
+            key={openGuest.id}
+            guest={openGuest}
+            bookings={bookings.filter((b) => b.guest_id === openGuest.id)}
+            stats={statsByGuest.get(openGuest.id) ?? EMPTY_STATS}
+            profile={profiles.get(openGuest.id)}
+            tags={tags}
+            guestTagIds={manualTagIdsByGuest.get(openGuest.id) ?? []}
+            autoTags={ruleTags.filter((t) =>
+              (ruleIdsByGuest.get(openGuest.id) ?? []).includes(t.id),
+            )}
+            tasks={tasks.filter((t) => t.guest_id === openGuest.id)}
+            staff={staff}
+            today={today}
+            onClose={() => setOpenGuestId(null)}
+          />
+        </ModalPortal>
       )}
     </div>
   );
