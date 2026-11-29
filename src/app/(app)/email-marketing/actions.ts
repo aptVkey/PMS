@@ -16,6 +16,7 @@ import {
 } from "@/lib/email-marketing";
 import { createResendClient } from "@/lib/resend";
 import { GUEST_JOURNEY } from "@/lib/guest-journey";
+import { renderBrandedEmail } from "@/lib/email-layout";
 
 export type FormState = { error: string } | { success: true } | undefined;
 
@@ -816,12 +817,17 @@ export async function sendTestEmail(
       .maybeSingle(),
     supabase
       .from("integration_settings")
-      .select("resend_from_email, resend_from_name")
+      .select("resend_from_email, resend_from_name, app_url")
       .eq("id", true)
       .maybeSingle(),
   ]);
 
   if (!template) return { error: "O modelo já não existe." };
+  const baseUrl = (
+    (settings?.app_url as string | null) ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    ""
+  ).replace(/\/$/, "");
   const fromEmail = settings?.resend_from_email as string | null;
   const fromName = (settings?.resend_from_name as string | null) || undefined;
   const resend = await createResendClient();
@@ -833,12 +839,19 @@ export async function sendTestEmail(
   }
 
   try {
+    const subject = renderTemplate(template.subject, SAMPLE_TEMPLATE_VARIABLES);
     const result = await resend.emails.send({
       from: fromName ? `${fromName} <${fromEmail}>` : fromEmail,
       to: parsed.data.to,
-      subject: `[Teste] ${renderTemplate(template.subject, SAMPLE_TEMPLATE_VARIABLES)}`,
-      html: renderTemplate(template.body_html, SAMPLE_TEMPLATE_VARIABLES, {
-        html: true,
+      subject: `[Teste] ${subject}`,
+      html: renderBrandedEmail({
+        contentHtml: renderTemplate(
+          template.body_html,
+          SAMPLE_TEMPLATE_VARIABLES,
+          { html: true },
+        ),
+        preheader: subject,
+        baseUrl,
       }),
     });
     if (result.error) return { error: result.error.message };

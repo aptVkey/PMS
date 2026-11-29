@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createResendClient } from "@/lib/resend";
+import { renderBrandedEmail } from "@/lib/email-layout";
 import { formatDateLabel, todayISO } from "@/lib/date-utils";
 import {
   segmentGuestIds,
@@ -363,8 +364,12 @@ export async function runAutomations(): Promise<AutomationRunSummary> {
           baseUrl,
         );
         const subject = renderTemplate(template.subject, variables);
-        const html = renderTemplate(template.body_html, variables, {
-          html: true,
+        const html = renderBrandedEmail({
+          contentHtml: renderTemplate(template.body_html, variables, {
+            html: true,
+          }),
+          preheader: subject,
+          baseUrl,
         });
 
         // Reclama já a linha antes de enviar — é o índice único

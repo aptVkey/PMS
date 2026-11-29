@@ -16,6 +16,7 @@ import {
   TEMPLATE_VARIABLE_LABELS,
   renderTemplate,
 } from "@/lib/email-marketing";
+import { EMAIL_CONTENT_CLASSES, renderBrandedEmail } from "@/lib/email-layout";
 
 const initialState: FormState = undefined;
 
@@ -178,8 +179,11 @@ export function TemplateFormModal({
                 <iframe
                   title="Pré-visualização do email"
                   sandbox=""
-                  srcDoc={`<!doctype html><html><body style="margin:0;padding:20px;background:#ffffff">${preview.html}</body></html>`}
-                  className="h-[360px] w-full bg-white"
+                  srcDoc={renderBrandedEmail({
+                    contentHtml: preview.html,
+                    preheader: preview.subject,
+                  })}
+                  className="h-[520px] w-full bg-white"
                 />
                 <p className="border-t border-border px-3 py-1.5 text-[11px] text-ink-subdued">
                   Com dados de exemplo (Ana, reserva #384…).
@@ -197,10 +201,26 @@ export function TemplateFormModal({
               placeholder="Olá {{guest_name}}, ..."
               className={`${inputClasses} min-h-0 py-2 font-mono text-[13px] ${preview ? "hidden" : ""}`}
             />
-            <p className="text-[12px] text-ink-subdued">
-              Podes usar HTML simples (ex: &lt;b&gt;, &lt;br&gt;, &lt;a
-              href=&quot;…&quot;&gt;).
-            </p>
+            <details className="rounded-md border border-border px-3 py-2 text-[12px] text-ink-subdued">
+              <summary className="cursor-pointer font-semibold text-ink-muted">
+                Como escrever o email (o design da marca é aplicado sozinho)
+              </summary>
+              <p className="mt-2">
+                Escreve só o conteúdo: <code>&lt;h1&gt;</code> para o título,{" "}
+                <code>&lt;p&gt;</code> para parágrafos, <code>&lt;b&gt;</code>{" "}
+                para negrito e <code>&lt;hr&gt;</code> para separar a versão em
+                inglês. O cabeçalho, as cores, as letras e o rodapé do website
+                são acrescentados automaticamente. Elementos especiais:
+              </p>
+              <ul className="mt-2 flex flex-col gap-1">
+                {EMAIL_CONTENT_CLASSES.map((c) => (
+                  <li key={c.name}>
+                    <span className="text-ink">{c.hint}:</span>{" "}
+                    <code className="font-mono text-[11px]">{c.example}</code>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
 
           <div className="flex flex-col gap-2">
