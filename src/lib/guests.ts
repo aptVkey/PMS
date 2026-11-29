@@ -28,6 +28,12 @@ export type Guest = {
   document_type: string | null;
   document_number: string | null;
   notes: string | null;
+  // Faturação (NIF e morada para a fatura na TOC Online).
+  tax_number?: string | null;
+  billing_address?: string | null;
+  billing_postcode?: string | null;
+  billing_city?: string | null;
+  billing_country?: string | null;
   visit_count: number;
   last_stay_at: string | null;
   avg_spent: number;

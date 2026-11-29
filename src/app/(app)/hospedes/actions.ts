@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/permissions";
 import { DOCUMENT_TYPES } from "@/lib/guests";
+import { isValidPortugueseNif } from "@/lib/toconline";
 
 const GuestSchema = z.object({
   name: z.string().min(1, { error: "O nome é obrigatório." }),
@@ -17,6 +18,16 @@ const GuestSchema = z.object({
   documentType: z.union([z.enum(DOCUMENT_TYPES), z.literal("")]).optional(),
   documentNumber: z.string().optional(),
   notes: z.string().optional(),
+  taxNumber: z.string().trim().max(30).optional(),
+  billingAddress: z.string().trim().max(200).optional(),
+  billingPostcode: z.string().trim().max(20).optional(),
+  billingCity: z.string().trim().max(80).optional(),
+  billingCountry: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}(-[A-Z]{2})?$/)
+    .optional(),
 });
 
 export type GuestFormState = { error: string } | { success: true } | undefined;
@@ -37,10 +48,21 @@ export async function saveGuest(
     documentType: formData.get("documentType") || undefined,
     documentNumber: formData.get("documentNumber") || undefined,
     notes: formData.get("notes") || undefined,
+    taxNumber: formData.get("taxNumber") || undefined,
+    billingAddress: formData.get("billingAddress") || undefined,
+    billingPostcode: formData.get("billingPostcode") || undefined,
+    billingCity: formData.get("billingCity") || undefined,
+    billingCountry: formData.get("billingCountry") || undefined,
   });
 
   if (!parsed.success) {
     return { error: "Verifica os campos assinalados e tenta novamente." };
+  }
+
+  const nif = parsed.data.taxNumber?.replace(/\s/g, "") || "";
+  const country = parsed.data.billingCountry || "PT";
+  if (nif && country.startsWith("PT") && !isValidPortugueseNif(nif)) {
+    return { error: "O NIF português não é válido." };
   }
 
   const supabase = await createClient();
@@ -54,6 +76,11 @@ export async function saveGuest(
     document_type: parsed.data.documentType || null,
     document_number: parsed.data.documentNumber || null,
     notes: parsed.data.notes || null,
+    tax_number: nif || null,
+    billing_address: parsed.data.billingAddress || null,
+    billing_postcode: parsed.data.billingPostcode || null,
+    billing_city: parsed.data.billingCity || null,
+    billing_country: parsed.data.billingCountry || null,
   };
 
   const id = formData.get("id");

@@ -165,6 +165,76 @@ export function GuestFormModal({
             </div>
           </div>
 
+          <h3 className="ui-form-section-title">Faturação</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_7rem]">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="taxNumber" className={labelClasses}>
+                NIF
+              </label>
+              <input
+                id="taxNumber"
+                name="taxNumber"
+                type="text"
+                defaultValue={guest?.tax_number ?? ""}
+                placeholder="Vazio = consumidor final"
+                className={inputClasses}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="billingCountry" className={labelClasses}>
+                País
+              </label>
+              <input
+                id="billingCountry"
+                name="billingCountry"
+                type="text"
+                maxLength={5}
+                defaultValue={guest?.billing_country ?? ""}
+                placeholder="PT"
+                className={`${inputClasses} uppercase`}
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="billingAddress" className={labelClasses}>
+              Morada de faturação
+            </label>
+            <input
+              id="billingAddress"
+              name="billingAddress"
+              type="text"
+              defaultValue={guest?.billing_address ?? ""}
+              className={inputClasses}
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[9rem_1fr]">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="billingPostcode" className={labelClasses}>
+                Código postal
+              </label>
+              <input
+                id="billingPostcode"
+                name="billingPostcode"
+                type="text"
+                defaultValue={guest?.billing_postcode ?? ""}
+                placeholder="0000-000"
+                className={inputClasses}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="billingCity" className={labelClasses}>
+                Localidade
+              </label>
+              <input
+                id="billingCity"
+                name="billingCity"
+                type="text"
+                defaultValue={guest?.billing_city ?? ""}
+                className={inputClasses}
+              />
+            </div>
+          </div>
+
           <h3 className="ui-form-section-title">Notas</h3>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="notes" className={labelClasses}>

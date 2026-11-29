@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { recordAutomationRun } from "@/lib/automation-log";
+import { runAutoInvoicing } from "@/lib/invoicing";
 import { readIntegrationSecret } from "@/lib/integrations";
 import { runAutomations } from "@/lib/automations";
 
@@ -39,5 +40,24 @@ export async function POST(request: NextRequest) {
     details: summary.steps.filter((step) => step.sent || step.failed),
   });
 
-  return NextResponse.json(summary);
+  // Faturação automática na TOC Online (só se estiver ligada).
+  const invoicing = await runAutoInvoicing();
+  if (invoicing) {
+    await recordAutomationRun("invoicing", {
+      status: invoicing.failed > 0 ? "erro" : "ok",
+      affected: invoicing.issued + invoicing.credited,
+      summary:
+        [
+          invoicing.issued && `${invoicing.issued} fatura(s) emitida(s)`,
+          invoicing.credited && `${invoicing.credited} nota(s) de crédito`,
+          invoicing.failed &&
+            `${invoicing.failed} com erro: ${invoicing.errors[0] ?? ""}`,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Sem faturas por emitir",
+      details: invoicing,
+    });
+  }
+
+  return NextResponse.json({ ...summary, invoicing });
 }

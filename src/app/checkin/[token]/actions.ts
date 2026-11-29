@@ -13,7 +13,7 @@ export type CheckinResult =
 export async function submitCheckin(input: unknown): Promise<CheckinResult> {
   const parsed = checkinSubmissionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
-  const { token, guests } = parsed.data;
+  const { token, guests, invoice_tax_number } = parsed.data;
 
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "server" };
@@ -65,6 +65,10 @@ export async function submitCheckin(input: unknown): Promise<CheckinResult> {
       nationality: main.nationality,
       document_type: main.document_type,
       document_number: main.document_number.toUpperCase(),
+      // NIF para a fatura, se o hóspede o indicou.
+      ...(invoice_tax_number
+        ? { tax_number: invoice_tax_number.replace(/\s/g, "").toUpperCase() }
+        : {}),
     })
     .eq("id", booking.guest_id);
 

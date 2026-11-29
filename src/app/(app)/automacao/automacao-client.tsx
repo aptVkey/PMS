@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Mail,
   Play,
+  Receipt,
   RefreshCw,
   Sparkles,
   Users,
@@ -41,6 +42,7 @@ const KIND_ICONS: Record<AutomationKind, LucideIcon> = {
   booking_status: CalendarSync,
   ical_sync: RefreshCw,
   email_flows: Mail,
+  invoicing: Receipt,
 };
 
 type Alert = { text: string; href?: string; action?: string };
@@ -82,6 +84,13 @@ function buildView(o: AutomationOverview) {
       text: "Há fluxos de email ativos mas o envio (Resend) não está configurado.",
       href: "/integracoes",
       action: "Configurar envio",
+    });
+  }
+  if (o.invoicing && o.invoicing.errors_7d > 0) {
+    alerts.push({
+      text: `${o.invoicing.errors_7d} tentativa(s) de faturação na TOC Online falharam nos últimos 7 dias.`,
+      href: "/integracoes",
+      action: "Ver faturação",
     });
   }
   for (const [name, active] of Object.entries(o.cron)) {
@@ -248,6 +257,46 @@ export function AutomacaoClient({
               ["Último envio", view.email.lastSent],
             ]}
             link={{ href: "/email-marketing", label: "Abrir Email marketing" }}
+          />
+
+          <AutomationCard
+            icon={Receipt}
+            title="Faturação TOC Online"
+            tone={
+              !overview.invoicing?.configured
+                ? "off"
+                : overview.invoicing.errors_7d > 0
+                  ? "error"
+                  : overview.invoicing.auto_issue
+                    ? "on"
+                    : "warn"
+            }
+            status={
+              !overview.invoicing?.configured
+                ? "Não ligada"
+                : overview.invoicing.errors_7d > 0
+                  ? "Com erros"
+                  : overview.invoicing.auto_issue
+                    ? "Automática"
+                    : "Manual"
+            }
+            description="Emite a fatura certificada (TOC Online) quando a reserva fica concluída e a nota de crédito se for cancelada."
+            stats={[
+              [
+                "Faturas emitidas (30 dias)",
+                formatNumber(overview.invoicing?.issued_30d ?? 0),
+              ],
+              [
+                "Concluídas por faturar (30 dias)",
+                formatNumber(overview.invoicing?.unbilled_30d ?? 0),
+              ],
+            ]}
+            link={{
+              href: "/integracoes",
+              label: overview.invoicing?.configured
+                ? "Configurar faturação"
+                : "Ligar TOC Online",
+            }}
           />
 
           <AutomationCard

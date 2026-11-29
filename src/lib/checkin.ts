@@ -59,6 +59,13 @@ export const checkinGuestSchema = z.object({
 export const checkinSubmissionSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/),
   guests: z.array(checkinGuestSchema).min(1).max(MAX_CHECKIN_GUESTS),
+  // NIF para a fatura (opcional).
+  invoice_tax_number: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9 .-]{5,30}$/)
+    .optional()
+    .or(z.literal("")),
 });
 
 export const CHECKIN_TEXT = {
@@ -99,6 +106,10 @@ export const CHECKIN_TEXT = {
     error: "Verifica os campos assinalados e tenta novamente.",
     serverError:
       "Não foi possível guardar os dados. Tenta novamente ou pede-nos um novo link.",
+    invoiceTitle: "Fatura (opcional)",
+    invoiceHint:
+      "Se precisares de fatura com contribuinte, indica o NIF. Sem NIF, emitimos como consumidor final.",
+    invoiceTaxNumber: "NIF / contribuinte",
     language: "English",
   },
   en: {
@@ -138,6 +149,10 @@ export const CHECKIN_TEXT = {
     error: "Please check the highlighted fields and try again.",
     serverError:
       "We couldn't save your details. Please try again or ask us for a new link.",
+    invoiceTitle: "Invoice (optional)",
+    invoiceHint:
+      "If you need an invoice with a tax number, enter it here. Without it, we issue the invoice to a final consumer.",
+    invoiceTaxNumber: "Tax ID (VAT number)",
     language: "Português",
   },
 } as const;

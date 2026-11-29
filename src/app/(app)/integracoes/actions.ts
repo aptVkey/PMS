@@ -28,6 +28,21 @@ import {
   verifyPaybyrdApiKey,
 } from "@/lib/paybyrd";
 import { readIntegrationSecret } from "@/lib/integrations";
+import {
+  TOC_CLIENT_ID,
+  TOC_CLIENT_SECRET,
+  listTocSeries,
+  loadTocConfig,
+  verifyTocCredentials,
+  type TocSeries,
+} from "@/lib/toconline";
+import {
+  TOC_DEFAULT_REDIRECT_URL,
+  TOC_DOCUMENT_TYPES,
+  TOC_PAYMENT_MECHANISMS,
+  normalizeTocSettings,
+  type TocSettings,
+} from "@/lib/toconline-config";
 
 const StripeSettingsSchema = z.object({
   // Vazio significa "manter a chave que já lá está" — assim o formulário pode
@@ -771,6 +786,226 @@ export async function disconnectPaybyrd(): Promise<
     return { error: "Não foi possível desligar a Paybyrd. Tenta novamente." };
   }
 
+  revalidatePath("/integracoes");
+  return { success: true };
+}
+
+// ---------- TOC Online (faturação) ----------
+
+const TocCredentialsSchema = z.object({
+  // Vazios = manter os que já estão guardados (para só mudar endereços).
+  clientId: z.string().optional(),
+  clientSecret: z.string().optional(),
+  oauthUrl: z.url({ error: "Indica o endereço OAuth (https://...)." }),
+  apiUrl: z.url({ error: "Indica o endereço da API (https://...)." }),
+  redirectUrl: z
+    .union([z.url({ error: "Endereço de retorno inválido." }), z.literal("")])
+    .optional(),
+});
+
+export async function saveTocOnlineCredentials(
+  _prevState: IntegrationsFormState,
+  formData: FormData,
+): Promise<IntegrationsFormState> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
+  const parsed = TocCredentialsSchema.safeParse({
+    clientId: (formData.get("clientId") as string)?.trim() || undefined,
+    clientSecret: (formData.get("clientSecret") as string)?.trim() || undefined,
+    oauthUrl: (formData.get("oauthUrl") as string)?.trim(),
+    apiUrl: (formData.get("apiUrl") as string)?.trim(),
+    redirectUrl: (formData.get("redirectUrl") as string)?.trim() || "",
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Verifica os campos." };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) {
+    return {
+      error:
+        "Falta a chave service_role do Supabase no servidor (SUPABASE_SERVICE_ROLE_KEY).",
+    };
+  }
+
+  const clientId =
+    parsed.data.clientId ?? (await readIntegrationSecret(TOC_CLIENT_ID));
+  const clientSecret =
+    parsed.data.clientSecret ??
+    (await readIntegrationSecret(TOC_CLIENT_SECRET));
+  if (!clientId || !clientSecret) {
+    return { error: "Indica o Client ID e o Client Secret da TOC Online." };
+  }
+
+  // Confirma tudo contra a TOC Online antes de guardar.
+  const verification = await verifyTocCredentials({
+    clientId,
+    clientSecret,
+    oauthUrl: parsed.data.oauthUrl,
+    apiUrl: parsed.data.apiUrl,
+    redirectUrl: parsed.data.redirectUrl || TOC_DEFAULT_REDIRECT_URL,
+  });
+  if (!verification.success) return { error: verification.error };
+
+  const [{ error: idError }, { error: secretError }] = await Promise.all([
+    admin.rpc("set_integration_secret", {
+      p_name: TOC_CLIENT_ID,
+      p_value: clientId,
+    }),
+    admin.rpc("set_integration_secret", {
+      p_name: TOC_CLIENT_SECRET,
+      p_value: clientSecret,
+    }),
+  ]);
+  if (idError || secretError) {
+    return { error: "Não foi possível guardar as chaves. Tenta novamente." };
+  }
+
+  const { data: current } = await admin
+    .from("integration_settings")
+    .select("toconline_settings")
+    .eq("id", true)
+    .maybeSingle();
+  const settings = normalizeTocSettings(current?.toconline_settings);
+  // Se ainda não há série escolhida, usa a primeira do tipo de documento.
+  if (!settings.series_id) {
+    const first = verification.data.series.find(
+      (s) => s.documentType === settings.document_type,
+    );
+    if (first) {
+      settings.series_id = first.id;
+      settings.series_prefix = first.prefix;
+    }
+  }
+
+  const { error } = await admin
+    .from("integration_settings")
+    .update({
+      toconline_client_hint: maskSecret(clientId),
+      toconline_oauth_url: parsed.data.oauthUrl,
+      toconline_api_url: parsed.data.apiUrl,
+      toconline_redirect_url: parsed.data.redirectUrl || null,
+      toconline_settings: settings,
+    })
+    .eq("id", true);
+  if (error) {
+    return {
+      error: "Não foi possível guardar as definições. Tenta novamente.",
+    };
+  }
+
+  revalidatePath("/integracoes");
+  return {
+    success: true,
+    message: `Ligação à TOC Online confirmada — ${verification.data.series.length} série(s) encontrada(s).`,
+  };
+}
+
+const TocSettingsSchema = z.object({
+  document_type: z.enum(TOC_DOCUMENT_TYPES),
+  series_id: z.string().max(40).nullable(),
+  series_prefix: z.string().max(40).nullable(),
+  vat_percentage: z.union([z.literal(6), z.literal(13), z.literal(23)]),
+  item_code: z.string().trim().max(60),
+  payment_mechanism: z.enum(TOC_PAYMENT_MECHANISMS),
+  description: z.string().trim().min(3).max(200),
+  auto_issue: z.boolean(),
+  auto_email: z.boolean(),
+  auto_credit_note: z.boolean(),
+});
+
+export async function saveTocOnlineSettings(
+  input: z.input<typeof TocSettingsSchema>,
+): Promise<{ error: string } | { success: true }> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const parsed = TocSettingsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Verifica os campos." };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+  const { data: current } = await admin
+    .from("integration_settings")
+    .select("toconline_settings")
+    .eq("id", true)
+    .maybeSingle();
+  const previous = normalizeTocSettings(current?.toconline_settings);
+
+  const next: TocSettings = {
+    ...previous,
+    ...parsed.data,
+    // Ao ligar a emissão automática, só conta daqui para a frente.
+    auto_issue_since: parsed.data.auto_issue
+      ? (previous.auto_issue && previous.auto_issue_since) ||
+        new Date().toISOString()
+      : null,
+  };
+
+  const { error } = await admin
+    .from("integration_settings")
+    .update({ toconline_settings: next })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível guardar. Tenta novamente." };
+
+  revalidatePath("/integracoes");
+  revalidatePath("/automacao");
+  return { success: true };
+}
+
+export async function loadTocOnlineSeries(
+  documentType: string,
+): Promise<{ error: string } | { success: true; series: TocSeries[] }> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const config = await loadTocConfig();
+  if (!config) return { error: "A TOC Online não está configurada." };
+  const result = await listTocSeries(config, documentType);
+  return result.success
+    ? { success: true, series: result.data }
+    : { error: result.error };
+}
+
+export async function disconnectTocOnline(): Promise<
+  { error: string } | { success: true }
+> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+
+  await Promise.all([
+    admin.rpc("set_integration_secret", { p_name: TOC_CLIENT_ID, p_value: "" }),
+    admin.rpc("set_integration_secret", {
+      p_name: TOC_CLIENT_SECRET,
+      p_value: "",
+    }),
+  ]);
+  const { data: current } = await admin
+    .from("integration_settings")
+    .select("toconline_settings")
+    .eq("id", true)
+    .maybeSingle();
+  const settings = normalizeTocSettings(current?.toconline_settings);
+  const { error } = await admin
+    .from("integration_settings")
+    .update({
+      toconline_client_hint: null,
+      // A emissão automática desliga-se com a integração.
+      toconline_settings: {
+        ...settings,
+        auto_issue: false,
+        auto_issue_since: null,
+      },
+    })
+    .eq("id", true);
+  if (error) {
+    return {
+      error: "Não foi possível desligar a TOC Online. Tenta novamente.",
+    };
+  }
   revalidatePath("/integracoes");
   return { success: true };
 }

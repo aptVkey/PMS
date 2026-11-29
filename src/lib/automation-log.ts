@@ -6,9 +6,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // histórico quando a execução fez alguma coisa ou deu erro (para não encher
 // o histórico com corridas vazias a cada 10–15 minutos).
 
-export type AutomationKey = "ical_sync" | "email_flows";
+export type AutomationKey = "ical_sync" | "email_flows" | "invoicing";
 
-const LAST_RUN_COLUMN: Record<AutomationKey, string> = {
+const LAST_RUN_COLUMN: Partial<Record<AutomationKey, string>> = {
   ical_sync: "ical_last_run_at",
   email_flows: "email_last_run_at",
 };
@@ -25,10 +25,13 @@ export async function recordAutomationRun(
   const admin = createAdminClient();
   if (!admin) return;
   try {
-    await admin
-      .from("automation_settings")
-      .update({ [LAST_RUN_COLUMN[automation]]: new Date().toISOString() })
-      .eq("id", true);
+    const column = LAST_RUN_COLUMN[automation];
+    if (column) {
+      await admin
+        .from("automation_settings")
+        .update({ [column]: new Date().toISOString() })
+        .eq("id", true);
+    }
     if (run.affected > 0 || run.status === "erro") {
       await admin.from("automation_runs").insert({
         automation,

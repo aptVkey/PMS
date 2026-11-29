@@ -20,6 +20,7 @@ import {
 } from "@/lib/pricing";
 import { PaymentsSection } from "./payments-section";
 import { CheckinSection } from "./checkin-section";
+import { InvoiceSection } from "./invoice-section";
 
 import { countLabel } from "@/lib/format";
 const initialState: BookingFormState = undefined;
@@ -407,6 +408,7 @@ export function BookingFormModal({
               <div className="flex flex-col gap-4 xl:border-l xl:border-border xl:pl-8">
                 <CheckinSection booking={booking} />
                 <PaymentsSection booking={booking} />
+                <InvoiceSection booking={booking} />
               </div>
             )}
           </div>

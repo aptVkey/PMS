@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CreditCard, MessageSquare, Sparkles } from "lucide-react";
+import { CreditCard, FileText, MessageSquare, Sparkles } from "lucide-react";
 import { StripeCard } from "./stripe-card";
 import { PaybyrdCard } from "./paybyrd-card";
 import { AnthropicCard } from "./anthropic-card";
@@ -10,11 +10,14 @@ import { AiProviderPicker } from "./ai-provider-picker";
 import type { AiProvider } from "@/lib/ai-providers";
 import { ResendCard } from "./resend-card";
 import { WhatsAppCard } from "./whatsapp-card";
+import { TocOnlineCard, type RecentInvoice } from "./toconline-card";
+import type { TocSettings } from "@/lib/toconline-config";
 
-type Tab = "pagamentos" | "comunicacao" | "ia";
+type Tab = "pagamentos" | "faturacao" | "comunicacao" | "ia";
 
 const TABS: { key: Tab; label: string; icon: typeof CreditCard }[] = [
   { key: "pagamentos", label: "Pagamentos", icon: CreditCard },
+  { key: "faturacao", label: "Faturação", icon: FileText },
   { key: "comunicacao", label: "Comunicação", icon: MessageSquare },
   { key: "ia", label: "Inteligência artificial", icon: Sparkles },
 ];
@@ -36,6 +39,11 @@ type Settings = {
   whatsapp_verified_name: string | null;
   paybyrd_key_hint: string | null;
   paybyrd_webhook_id: string | null;
+  toconline_client_hint: string | null;
+  toconline_oauth_url: string | null;
+  toconline_api_url: string | null;
+  toconline_redirect_url: string | null;
+  toconline_settings: TocSettings;
 };
 
 function NoAccess() {
@@ -53,9 +61,11 @@ function NoAccess() {
 
 export function IntegracoesClient({
   settings,
+  recentInvoices,
   appUrl,
 }: {
   settings: Settings | null;
+  recentInvoices: RecentInvoice[];
   appUrl: string;
 }) {
   const [tab, setTab] = useState<Tab>("pagamentos");
@@ -103,6 +113,22 @@ export function IntegracoesClient({
               <PaybyrdCard
                 keyHint={settings.paybyrd_key_hint}
                 webhookSet={Boolean(settings.paybyrd_webhook_id)}
+              />
+            </div>
+          ) : (
+            <NoAccess />
+          ))}
+
+        {tab === "faturacao" &&
+          (settings ? (
+            <div className="max-w-4xl">
+              <TocOnlineCard
+                clientHint={settings.toconline_client_hint}
+                oauthUrl={settings.toconline_oauth_url}
+                apiUrl={settings.toconline_api_url}
+                redirectUrl={settings.toconline_redirect_url}
+                settings={settings.toconline_settings}
+                recent={recentInvoices}
               />
             </div>
           ) : (

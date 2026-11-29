@@ -82,6 +82,7 @@ export function CheckinForm({
     );
   });
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
+  const [invoiceTaxNumber, setInvoiceTaxNumber] = useState("");
   const [status, setStatus] = useState<
     "idle" | "done" | "error" | "server" | "closed"
   >(completed && initialGuests.length > 0 ? "done" : "idle");
@@ -127,7 +128,11 @@ export function CheckinForm({
       return;
     }
     startTransition(async () => {
-      const result = await submitCheckin({ token, guests: payload });
+      const result = await submitCheckin({
+        token,
+        guests: payload,
+        invoice_tax_number: invoiceTaxNumber.trim(),
+      });
       if (result.ok) {
         setStatus("done");
         setEditing(false);
@@ -361,6 +366,27 @@ export function CheckinForm({
           {t.addGuest}
         </button>
       )}
+
+      <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-5 sm:p-6">
+        <legend className="sr-only">{t.invoiceTitle}</legend>
+        <p className="site-display text-[22px] leading-none">
+          {t.invoiceTitle}
+        </p>
+        <p className="text-[13px] leading-relaxed text-ink-muted">
+          {t.invoiceHint}
+        </p>
+        <label className="flex max-w-sm flex-col gap-1.5 text-[13px] font-medium text-ink">
+          {t.invoiceTaxNumber}
+          <input
+            value={invoiceTaxNumber}
+            onChange={(e) => setInvoiceTaxNumber(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={30}
+            className={`${inputClass} border-border font-mono uppercase tracking-wider`}
+          />
+        </label>
+      </fieldset>
 
       {status === "error" && (
         <p role="alert" className="text-[14px] font-medium text-error">

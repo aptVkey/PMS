@@ -21,9 +21,17 @@ export type AutomationOverview = {
   status_30d: number;
   pending_past: number;
   confirmed_past: number;
+  invoicing?: {
+    configured: boolean | null;
+    auto_issue: boolean | null;
+    issued_30d: number;
+    errors_7d: number;
+    unbilled_30d: number;
+  };
 };
 
-export type AutomationKind = "booking_status" | "ical_sync" | "email_flows";
+export type AutomationKind =
+  "booking_status" | "ical_sync" | "email_flows" | "invoicing";
 
 export type AutomationRun = {
   id: string;
@@ -39,6 +47,7 @@ export const AUTOMATION_LABELS: Record<AutomationKind, string> = {
   booking_status: "Estados das reservas",
   ical_sync: "Sincronização de canais",
   email_flows: "Emails automáticos",
+  invoicing: "Faturação TOC Online",
 };
 
 // "há 5 min", "há 3 h", "há 2 dias" — ou "nunca".
