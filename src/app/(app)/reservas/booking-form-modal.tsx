@@ -21,6 +21,7 @@ import {
 import { PaymentsSection } from "./payments-section";
 import { CheckinSection } from "./checkin-section";
 import { InvoiceSection } from "./invoice-section";
+import { GuestPicker } from "./guest-picker";
 
 import { countLabel } from "@/lib/format";
 const initialState: BookingFormState = undefined;
@@ -147,33 +148,15 @@ export function BookingFormModal({
               <div className="flex flex-col gap-5">
                 <h3 className="ui-form-section-title">Hóspede e quarto</h3>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-1.5 has-[[data-creating=true]]:sm:col-span-2">
                     <label htmlFor="guestId" className={labelClasses}>
                       Hóspede
                     </label>
-                    {guests.length === 0 ? (
-                      <p className="text-body text-ink-subdued">
-                        Ainda não tens hóspedes. Adiciona um em Hóspedes / CRM
-                        primeiro.
-                      </p>
-                    ) : (
-                      <select
-                        id="guestId"
-                        name="guestId"
-                        required
-                        defaultValue={booking?.guest_id ?? ""}
-                        className={inputClasses}
-                      >
-                        <option value="" disabled>
-                          Selecionar...
-                        </option>
-                        {guests.map((guest) => (
-                          <option key={guest.id} value={guest.id}>
-                            {guest.name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+                    <GuestPicker
+                      guests={guests}
+                      defaultGuestId={booking?.guest_id}
+                      inputClasses={inputClasses}
+                    />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
@@ -424,7 +407,7 @@ export function BookingFormModal({
             <button
               type="submit"
               form="booking-form"
-              disabled={pending || rooms.length === 0 || guests.length === 0}
+              disabled={pending || rooms.length === 0}
               className="min-h-11 rounded-md bg-action px-4 text-body font-semibold text-on-primary transition-colors duration-fast ease-standard hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-60"
             >
               {pending

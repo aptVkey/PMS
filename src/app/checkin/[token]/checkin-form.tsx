@@ -43,7 +43,14 @@ export function CheckinForm({
   completed: boolean;
   initialGuests: CheckinGuest[];
   expectedGuests: number;
-  prefill: { first_name: string; last_name: string; nationality: string };
+  prefill: {
+    first_name: string;
+    last_name: string;
+    nationality: string;
+    email: string;
+    phone: string;
+    tax_number: string;
+  };
 }) {
   const t = CHECKIN_TEXT[lang];
   const knownCountries = new Set(CHECKIN_COUNTRIES.map((c) => c.pt));
@@ -82,7 +89,13 @@ export function CheckinForm({
     );
   });
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
-  const [invoiceTaxNumber, setInvoiceTaxNumber] = useState("");
+  const [invoiceTaxNumber, setInvoiceTaxNumber] = useState(prefill.tax_number);
+  const [contactEmail, setContactEmail] = useState(prefill.email);
+  const [contactPhone, setContactPhone] = useState(prefill.phone);
+  const [contactInvalid, setContactInvalid] = useState<{
+    email?: boolean;
+    phone?: boolean;
+  }>({});
   const [status, setStatus] = useState<
     "idle" | "done" | "error" | "server" | "closed"
   >(completed && initialGuests.length > 0 ? "done" : "idle");
@@ -123,7 +136,19 @@ export function CheckinForm({
       return value;
     });
     setInvalid(errors);
-    if (Object.keys(errors).length > 0) {
+    const emailValue = contactEmail.trim();
+    const phoneValue = contactPhone.trim();
+    const badContact = {
+      email:
+        emailValue !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue),
+      phone: phoneValue !== "" && !/^[+0-9 ()-]{6,30}$/.test(phoneValue),
+    };
+    setContactInvalid(badContact);
+    if (
+      Object.keys(errors).length > 0 ||
+      badContact.email ||
+      badContact.phone
+    ) {
       setStatus("error");
       return;
     }
@@ -132,6 +157,8 @@ export function CheckinForm({
         token,
         guests: payload,
         invoice_tax_number: invoiceTaxNumber.trim(),
+        contact_email: contactEmail.trim(),
+        contact_phone: contactPhone.trim(),
       });
       if (result.ok) {
         setStatus("done");
@@ -375,6 +402,30 @@ export function CheckinForm({
         <p className="text-[13px] leading-relaxed text-ink-muted">
           {t.invoiceHint}
         </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink">
+            {t.contactEmail}
+            <input
+              type="email"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+              autoComplete="email"
+              maxLength={200}
+              className={`${inputClass} ${contactInvalid.email ? "border-error ring-2 ring-error/15" : "border-border"}`}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink">
+            {t.contactPhone}
+            <input
+              type="tel"
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+              autoComplete="tel"
+              maxLength={30}
+              className={`${inputClass} ${contactInvalid.phone ? "border-error ring-2 ring-error/15" : "border-border"}`}
+            />
+          </label>
+        </div>
         <label className="flex max-w-sm flex-col gap-1.5 text-[13px] font-medium text-ink">
           {t.invoiceTaxNumber}
           <input

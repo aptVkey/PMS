@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePermission } from "@/lib/permissions";
 import { BOOKING_STATUSES, PAYMENT_METHODS } from "@/lib/bookings";
 import {
@@ -18,7 +19,14 @@ const EXCLUSION_VIOLATION = "23P01";
 const BookingSchema = z
   .object({
     roomId: z.string().min(1, { error: "Escolhe um quarto." }),
-    guestId: z.string().min(1, { error: "Escolhe um hóspede." }),
+    // Vazio quando o hóspede é novo (vem em newGuest*).
+    guestId: z.string().optional(),
+    newGuestName: z.string().trim().max(120).optional(),
+    newGuestEmail: z
+      .union([z.email({ error: "Email do hóspede inválido." }), z.literal("")])
+      .optional(),
+    newGuestPhone: z.string().trim().max(40).optional(),
+    newGuestNationality: z.string().trim().max(60).optional(),
     checkIn: z.string().min(1, { error: "Indica a data de check-in." }),
     checkOut: z.string().min(1, { error: "Indica a data de check-out." }),
     numAdults: z.coerce.number().int().min(1),
@@ -36,6 +44,10 @@ const BookingSchema = z
   .refine((data) => data.checkOut > data.checkIn, {
     error: "A data de check-out deve ser depois do check-in.",
     path: ["checkOut"],
+  })
+  .refine((data) => Boolean(data.guestId) || Boolean(data.newGuestName), {
+    error: "Escolhe um hóspede ou indica o nome do novo hóspede.",
+    path: ["guestId"],
   });
 
 export type BookingFormState =
@@ -50,7 +62,12 @@ export async function saveBooking(
 
   const parsed = BookingSchema.safeParse({
     roomId: formData.get("roomId"),
-    guestId: formData.get("guestId"),
+    guestId: (formData.get("guestId") as string) || undefined,
+    newGuestName: (formData.get("newGuestName") as string) || undefined,
+    newGuestEmail: ((formData.get("newGuestEmail") as string) || "").trim(),
+    newGuestPhone: (formData.get("newGuestPhone") as string) || undefined,
+    newGuestNationality:
+      (formData.get("newGuestNationality") as string) || undefined,
     checkIn: formData.get("checkIn"),
     checkOut: formData.get("checkOut"),
     numAdults: formData.get("numAdults"),
@@ -133,9 +150,46 @@ export async function saveBooking(
     };
   }
 
+  // Hóspede novo: só é criado no CRM agora, depois de a reserva passar todas
+  // as validações (datas, disponibilidade). Com o mesmo email de um hóspede
+  // que já existe, reaproveita essa ficha em vez de duplicar.
+  let guestId = parsed.data.guestId ?? null;
+  let createdGuestId: string | null = null;
+  if (!guestId) {
+    const admin = createAdminClient();
+    if (!admin) return { error: "Sem acesso ao servidor de dados." };
+    const email = parsed.data.newGuestEmail?.toLowerCase() || null;
+    if (email) {
+      const { data: existing } = await admin
+        .from("guests")
+        .select("id")
+        .ilike("email", email)
+        .limit(1)
+        .maybeSingle();
+      guestId = (existing?.id as string | undefined) ?? null;
+    }
+    if (!guestId) {
+      const { data: created, error: guestError } = await admin
+        .from("guests")
+        .insert({
+          name: parsed.data.newGuestName,
+          email,
+          phone: parsed.data.newGuestPhone || null,
+          nationality: parsed.data.newGuestNationality || null,
+        })
+        .select("id")
+        .single();
+      if (guestError || !created) {
+        return { error: "Não foi possível criar o hóspede. Tenta novamente." };
+      }
+      guestId = created.id as string;
+      createdGuestId = guestId;
+    }
+  }
+
   const payload = {
     room_id: parsed.data.roomId,
-    guest_id: parsed.data.guestId,
+    guest_id: guestId,
     check_in: parsed.data.checkIn,
     check_out: parsed.data.checkOut,
     num_adults: parsed.data.numAdults,
@@ -150,6 +204,11 @@ export async function saveBooking(
   const { error } = id
     ? await supabase.from("bookings").update(payload).eq("id", String(id))
     : await supabase.from("bookings").insert(payload);
+
+  if (error && createdGuestId) {
+    // A reserva falhou: não deixa um hóspede órfão no CRM.
+    await createAdminClient()?.from("guests").delete().eq("id", createdGuestId);
+  }
 
   if (error) {
     // A pré-verificação acima é informativa; esta é a garantia real. Duas

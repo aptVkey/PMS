@@ -60,6 +60,14 @@ export const checkinSubmissionSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/),
   guests: z.array(checkinGuestSchema).min(1).max(MAX_CHECKIN_GUESTS),
   // NIF para a fatura (opcional).
+  // Contacto do hóspede principal (opcional) — vai para a ficha no CRM.
+  contact_email: z.email().max(200).optional().or(z.literal("")),
+  contact_phone: z
+    .string()
+    .trim()
+    .regex(/^[+0-9 ()-]{6,30}$/)
+    .optional()
+    .or(z.literal("")),
   invoice_tax_number: z
     .string()
     .trim()
@@ -106,9 +114,11 @@ export const CHECKIN_TEXT = {
     error: "Verifica os campos assinalados e tenta novamente.",
     serverError:
       "Não foi possível guardar os dados. Tenta novamente ou pede-nos um novo link.",
-    invoiceTitle: "Fatura (opcional)",
+    invoiceTitle: "Contacto e fatura (opcional)",
+    contactEmail: "Email",
+    contactPhone: "Telemóvel",
     invoiceHint:
-      "Se precisares de fatura com contribuinte, indica o NIF. Sem NIF, emitimos como consumidor final.",
+      "O teu contacto ajuda-nos a enviar os códigos de acesso e a fatura. Se precisares de fatura com contribuinte, indica o NIF — sem NIF, emitimos como consumidor final.",
     invoiceTaxNumber: "NIF / contribuinte",
     language: "English",
   },
@@ -149,9 +159,11 @@ export const CHECKIN_TEXT = {
     error: "Please check the highlighted fields and try again.",
     serverError:
       "We couldn't save your details. Please try again or ask us for a new link.",
-    invoiceTitle: "Invoice (optional)",
+    invoiceTitle: "Contact & invoice (optional)",
+    contactEmail: "Email",
+    contactPhone: "Mobile phone",
     invoiceHint:
-      "If you need an invoice with a tax number, enter it here. Without it, we issue the invoice to a final consumer.",
+      "Your contact helps us send you the access codes and the invoice. If you need an invoice with a tax number, enter it here — without it, we issue it to a final consumer.",
     invoiceTaxNumber: "Tax ID (VAT number)",
     language: "Português",
   },

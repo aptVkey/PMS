@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkinSubmissionSchema } from "@/lib/checkin";
 import { todayISO } from "@/lib/date-utils";
+import { emailKind } from "@/lib/crm-metrics";
 
 export type CheckinResult =
   { ok: true } | { ok: false; error: "invalid" | "closed" | "server" };
@@ -13,7 +14,8 @@ export type CheckinResult =
 export async function submitCheckin(input: unknown): Promise<CheckinResult> {
   const parsed = checkinSubmissionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
-  const { token, guests, invoice_tax_number } = parsed.data;
+  const { token, guests, invoice_tax_number, contact_email, contact_phone } =
+    parsed.data;
 
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "server" };
@@ -56,11 +58,26 @@ export async function submitCheckin(input: unknown): Promise<CheckinResult> {
     .update({ checkin_completed_at: new Date().toISOString() })
     .eq("id", booking.id);
 
-  // O hóspede principal enriquece a ficha do cliente no CRM.
+  // O hóspede principal preenche a ficha do cliente no CRM: nome como no
+  // documento, nascimento, nacionalidade, documento e NIF. O email e o
+  // telefone só entram se a ficha não os tiver (ou se o email for um
+  // reencaminhamento da Booking/Airbnb) — nunca apagam um contacto válido.
   const main = guests[0];
+  const { data: current } = await admin
+    .from("guests")
+    .select("email, phone")
+    .eq("id", booking.guest_id)
+    .maybeSingle();
+  const email = contact_email?.trim().toLowerCase();
+  const phone = contact_phone?.trim();
   await admin
     .from("guests")
     .update({
+      name: `${main.first_name} ${main.last_name}`.trim(),
+      ...(email && emailKind(current?.email ?? null) !== "real"
+        ? { email }
+        : {}),
+      ...(phone && !current?.phone?.trim() ? { phone } : {}),
       birthday: main.birth_date,
       nationality: main.nationality,
       document_type: main.document_type,

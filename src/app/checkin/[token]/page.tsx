@@ -1,3 +1,4 @@
+import { emailKind } from "@/lib/crm-metrics";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -92,7 +93,7 @@ export default async function CheckinPage({
   const { data: booking } = await admin
     .from("bookings")
     .select(
-      "id, booking_number, status, check_in, check_out, num_adults, num_children, num_infants, checkin_completed_at, guest:guests(name, nationality, birthday, document_type, document_number), room:rooms(name, property:properties(name))",
+      "id, booking_number, status, check_in, check_out, num_adults, num_children, num_infants, checkin_completed_at, guest:guests(name, nationality, birthday, document_type, document_number, email, phone, tax_number), room:rooms(name, property:properties(name))",
     )
     .eq("checkin_token", token)
     .maybeSingle();
@@ -134,6 +135,9 @@ export default async function CheckinPage({
   ) as {
     name: string;
     nationality: string | null;
+    email: string | null;
+    phone: string | null;
+    tax_number: string | null;
   } | null;
   const room = (
     Array.isArray(booking.room) ? booking.room[0] : booking.room
@@ -226,6 +230,13 @@ export default async function CheckinPage({
               first_name: firstName ?? "",
               last_name: rest.join(" "),
               nationality: guest?.nationality ?? "",
+              // Emails reencaminhados pela Booking/Airbnb não se mostram.
+              email:
+                guest?.email && emailKind(guest.email) === "real"
+                  ? guest.email
+                  : "",
+              phone: guest?.phone ?? "",
+              tax_number: guest?.tax_number ?? "",
             }}
           />
         )}
