@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Building2, ChevronRight, LogOut, X } from "lucide-react";
 import { filterNavSectionsByPermissions } from "@/lib/navigation";
@@ -22,6 +22,41 @@ export function AppSidebar({
   const sections = filterNavSectionsByPermissions(permissions);
   const initials = userEmail.slice(0, 2).toUpperCase() || "P";
   const sidebarRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+
+  // Item clicado fica ativo logo, sem esperar que a página nova carregue.
+  // Só vale enquanto o endereço não muda — depois manda o pathname.
+  const [pending, setPending] = useState<{ href: string; from: string } | null>(null);
+  const optimisticHref = pending && pending.from === pathname ? pending.href : null;
+  const isActiveHref = (href: string) =>
+    optimisticHref
+      ? optimisticHref === href
+      : href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const activeHref = sections.flatMap((s) => s.items).find((item) => isActiveHref(item.href))?.href ?? null;
+
+  // Barra de seleção única que desliza até ao item ativo (em vez de uma barra
+  // por item a reaparecer a cada navegação). Mexe só no estilo do elemento.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const bar = barRef.current;
+    if (!nav || !bar) return;
+    const place = () => {
+      const link = activeHref ? nav.querySelector<HTMLElement>(`[data-nav-href="${activeHref}"]`) : null;
+      if (!link) {
+        bar.style.opacity = "0";
+        return;
+      }
+      bar.style.transform = `translateY(${link.offsetTop + link.offsetHeight / 2 - 9}px)`;
+      bar.style.opacity = "1";
+    };
+    place();
+    // A primeira posição não anima (sem deslizar do topo ao abrir a app).
+    const frame = requestAnimationFrame(() => { bar.dataset.ready = "true"; });
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [activeHref]);
 
   useEffect(() => {
     if (!open) return;
@@ -68,16 +103,27 @@ export function AppSidebar({
           </div>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-5">
+        <nav ref={navRef} className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-5">
+          <span ref={barRef} aria-hidden className="nx-nav-indicator" />
           {sections.map((section, index) => (
             <div key={section.title ?? `section-${index}`} className="mb-6 last:mb-0">
               {section.title && <p className="mb-2 px-3 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-ink-subdued/80">{section.title}</p>}
               <ul className="flex flex-col gap-0.5">
                 {section.items.map((item) => {
-                  const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                  const isActive = item.href === activeHref;
                   const Icon = item.icon;
                   return <li key={item.href}>
-                    <Link href={item.href} onClick={onNavigate} aria-current={isActive ? "page" : undefined}
+                    <Link href={item.href} data-nav-href={item.href} aria-current={isActive ? "page" : undefined}
+                      onClick={(event) => {
+                        const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0;
+                        if (!newTab && !isActive) {
+                          const next = { href: item.href, from: pathname };
+                          setPending(next);
+                          // Se a navegação não acontecer, volta ao estado real.
+                          window.setTimeout(() => setPending((p) => (p === next ? null : p)), 8000);
+                        }
+                        onNavigate();
+                      }}
                       className={`nx-nav-link group flex min-h-10 items-center gap-3 rounded-md px-3 py-2.5 text-[13px] transition-[background-color,color] duration-base ${isActive ? "bg-surface-2 font-semibold text-ink" : "font-medium text-ink-muted hover:bg-surface-2/60 hover:text-ink"}`}>
                       <Icon className={`h-4 w-4 shrink-0 transition-[color,transform] duration-base group-hover:scale-110 ${isActive ? "text-action" : "text-ink-subdued group-hover:text-ink"}`} strokeWidth={1.7} />
                       <span className="flex-1">{item.label}</span>

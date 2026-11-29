@@ -17,13 +17,27 @@ export function SiteHeader({ name }: { name: string }) {
 
   useEffect(() => {
     let lastY = window.scrollY;
+    // Distância acumulada na mesma direção: o cabeçalho só muda de estado
+    // depois de um gesto claro (12px), e não a cada pequeno passo do
+    // trackpad — antes alternava entre escondido e visível a cada frame.
+    let travel = 0;
     let frame = 0;
     const update = () => {
       frame = 0;
-      const y = window.scrollY;
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastY;
+      lastY = y;
       setScrolled(y > 24);
-      setHidden(y > 480 && y > lastY + 2);
-      if (Math.abs(y - lastY) > 2) lastY = y;
+      if (y <= 480) {
+        travel = 0;
+        setHidden(false);
+        return;
+      }
+      if (delta === 0) return;
+      if ((delta > 0 && travel < 0) || (delta < 0 && travel > 0)) travel = 0;
+      travel += delta;
+      if (travel > 12) setHidden(true);
+      else if (travel < -12) setHidden(false);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -50,12 +64,12 @@ export function SiteHeader({ name }: { name: string }) {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-[transform,background-color,border-color,color] duration-500 ease-[cubic-bezier(0.2,0.7,0.1,1)] ${
+        className={`fixed inset-x-0 top-0 z-50 transition-[transform,background-color,border-color,color,backdrop-filter] duration-500 ease-[cubic-bezier(0.2,0.7,0.1,1)] ${
           hidden && !open ? "-translate-y-full" : "translate-y-0"
         } ${
           solid
             ? "border-b border-ink/10 bg-canvas/80 text-ink backdrop-blur-xl"
-            : "border-b border-transparent"
+            : "border-b border-transparent bg-transparent backdrop-blur-none"
         } ${light ? "text-white" : ""} ${open ? "text-canvas" : ""}`}
       >
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">

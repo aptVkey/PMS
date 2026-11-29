@@ -780,18 +780,25 @@ body > .fixed.inset-0.bg-black\/40 {
 .nx-nav-link {
   position: relative;
 }
-.nx-nav-link[aria-current="page"]::before {
-  content: "";
+/* Barra do item ativo: uma só, que desliza entre itens. */
+.nx-nav-indicator {
   position: absolute;
-  left: -12px;
-  top: 50%;
+  z-index: 1;
+  top: 0;
+  left: 0;
   width: 3px;
   height: 18px;
-  margin-top: -9px;
   border-radius: 0 3px 3px 0;
   background: var(--color-action);
   box-shadow: 0 0 14px 2px rgba(209, 254, 73, 0.55);
-  animation: nx-bar 420ms var(--ease-standard) backwards;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.nx-nav-indicator[data-ready="true"] {
+  transition:
+    transform 360ms var(--ease-standard),
+    opacity 200ms ease-out;
 }
 
 /* Indicador "ao vivo". */
@@ -941,12 +948,6 @@ body > .fixed.inset-0.bg-black\/40 {
     transform: translateY(14px) scale(0.985);
   }
 }
-@keyframes nx-bar {
-  from {
-    transform: scaleY(0);
-    opacity: 0;
-  }
-}
 @keyframes nx-ping {
   75%,
   100% {
@@ -988,9 +989,11 @@ body > .fixed.inset-0.bg-black\/40 {
   .ui-form-modal,
   .fixed.inset-0 > .shadow-popover,
   .fixed.inset-0.justify-end > :last-child,
-  .nx-skeleton::after,
-  .nx-nav-link[aria-current="page"]::before {
+  .nx-skeleton::after {
     animation: none;
+  }
+  .nx-nav-indicator[data-ready="true"] {
+    transition: none;
   }
   .nx-reveal-x,
   .nx-bar,
