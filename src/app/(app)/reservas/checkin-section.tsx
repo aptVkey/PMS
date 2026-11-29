@@ -146,47 +146,38 @@ export function CheckinSection({ booking }: { booking: Booking }) {
       </div>
 
       {guests && guests.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-md border border-border">
-          <table className="w-full text-left text-[12px]">
-            <thead>
-              <tr className="border-b border-border font-mono text-[10px] uppercase tracking-[0.1em] text-ink-subdued">
-                <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">Nome</th>
-                <th className="px-3 py-2">Nascimento</th>
-                <th className="px-3 py-2">Documento</th>
-                <th className="px-3 py-2">Nacionalidade</th>
-              </tr>
-            </thead>
-            <tbody>
-              {guests.map((g) => (
-                <tr
-                  key={g.position}
-                  className="border-b border-border last:border-0"
-                >
-                  <td className="px-3 py-2 font-mono text-ink-subdued">
-                    {g.position}
-                  </td>
-                  <td className="px-3 py-2 font-semibold text-ink">
+        <ul className="mt-3 flex flex-col divide-y divide-border rounded-md border border-border">
+          {guests.map((g) => (
+            <li
+              key={g.position}
+              className="flex items-start gap-3 px-3 py-2 text-[12px]"
+            >
+              <span className="mt-px font-mono text-ink-subdued">
+                {g.position}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex items-baseline justify-between gap-3">
+                  <span className="truncate font-semibold text-ink">
                     {g.first_name} {g.last_name}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-ink-muted">
-                    {formatDateLabel(g.birth_date)}{" "}
-                    <span className="text-ink-subdued">
-                      ({age(g.birth_date)})
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-ink-muted">
-                    {DOC_LABEL[g.document_type] ?? g.document_type}
-                    <span className="ml-1.5 font-mono text-ink">
-                      {g.document_number}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-ink-muted">{g.nationality}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                  <span className="shrink-0 text-ink-muted">
+                    {g.nationality}
+                  </span>
+                </p>
+                <p className="mt-0.5 truncate text-ink-muted">
+                  {DOC_LABEL[g.document_type] ?? g.document_type}{" "}
+                  <span className="font-mono text-ink">
+                    {g.document_number}
+                  </span>
+                  <span className="text-ink-subdued">
+                    {" "}
+                    · {formatDateLabel(g.birth_date)} ({age(g.birth_date)})
+                  </span>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

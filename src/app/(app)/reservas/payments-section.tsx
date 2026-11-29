@@ -94,7 +94,7 @@ export function PaymentsSection({ booking }: { booking: Booking }) {
       <form
         ref={formRef}
         action={formAction}
-        className="mt-3 flex flex-wrap items-end gap-2"
+        className="mt-3 grid grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1.2fr)_auto] items-end gap-2"
       >
         <input type="hidden" name="bookingId" value={booking.id} />
         <div className="flex flex-col gap-1">
@@ -108,7 +108,7 @@ export function PaymentsSection({ booking }: { booking: Booking }) {
             min={0}
             step="0.01"
             required
-            className={`${inputClasses} w-24`}
+            className={inputClasses}
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -139,7 +139,7 @@ export function PaymentsSection({ booking }: { booking: Booking }) {
         <button
           type="submit"
           disabled={pending}
-          className="min-h-10 rounded-md bg-action px-3 text-body font-semibold text-on-primary transition-colors duration-fast ease-standard hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-11 rounded-md bg-action px-3 text-body font-semibold text-on-primary transition-colors duration-fast ease-standard hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {pending ? "A adicionar..." : "Adicionar"}
         </button>
