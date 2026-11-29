@@ -728,31 +728,57 @@ body > .fixed.inset-0.bg-black\/40,
   animation-delay: 340ms;
 }
 
-/* Cartões: aresta de luz que acende no hover. */
+/* Cartões: ao passar o rato sobem ligeiramente, a sombra cresce e uma
+   aresta de terracota desenha-se da esquerda para a direita, por dentro do
+   cartão (segue os cantos arredondados — não sai fora). */
 .nx-card {
   position: relative;
+  isolation: isolate;
   transition:
-    border-color var(--duration-base),
-    transform var(--duration-base) var(--ease-standard),
-    background-color var(--duration-base);
+    border-color 320ms var(--ease-standard),
+    transform 420ms var(--ease-standard),
+    box-shadow 420ms var(--ease-standard),
+    background-color 320ms var(--ease-standard);
+  will-change: transform;
 }
 .nx-card::before {
   content: "";
   position: absolute;
-  inset: -1px -1px auto;
-  height: 2px;
+  inset: 0;
+  z-index: 1;
   border-radius: inherit;
-  background: var(--color-action);
-  opacity: 0;
-  transition: opacity var(--duration-base);
+  pointer-events: none;
+  box-shadow: inset 0 2px 0 var(--color-action);
+  clip-path: inset(0 100% 0 0 round var(--radius-lg));
+  transition: clip-path 520ms var(--ease-standard);
 }
 .nx-card:hover {
-  border-color: #cfc1ad;
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-elevated);
+  border-color: #d2c4b1;
+  transform: translateY(-3px);
+  box-shadow:
+    0 1px 2px rgba(29, 26, 22, 0.04),
+    0 18px 40px -22px rgba(29, 26, 22, 0.35);
 }
 .nx-card:hover::before {
-  opacity: 1;
+  clip-path: inset(0 0 0 0 round var(--radius-lg));
+}
+/* Ícone do cartão: enche-se de terracota e roda um pouco. */
+.nx-card .nx-card-icon {
+  transition:
+    background-color 320ms var(--ease-standard),
+    color 320ms var(--ease-standard),
+    border-color 320ms var(--ease-standard),
+    transform 420ms var(--ease-standard);
+}
+.nx-card:hover .nx-card-icon {
+  border-color: var(--color-action);
+  background-color: var(--color-action);
+  color: #ffffff;
+  transform: rotate(-8deg) scale(1.06);
+}
+.nx-card:active {
+  transform: translateY(-1px);
+  transition-duration: 120ms;
 }
 
 /* Navegação lateral. */
@@ -985,8 +1011,13 @@ body > .fixed.inset-0.bg-black\/40,
     animation: none;
     transform: none;
   }
-  .nx-card:hover {
+  .nx-card:hover,
+  .nx-card:active,
+  .nx-card:hover .nx-card-icon {
     transform: none;
+  }
+  .nx-card::before {
+    transition: none;
   }
 }
 
