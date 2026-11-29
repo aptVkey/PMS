@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Search, UserPlus, X } from "lucide-react";
 import type { Guest } from "@/lib/guests";
 
@@ -28,6 +29,41 @@ export function GuestPicker({
     nationality: "",
   });
   const inputRef = useRef<HTMLInputElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  // A lista abre num portal (por cima do modal) para não ser cortada pela
+  // área com scroll do formulário; a posição segue o campo de pesquisa.
+  const [box, setBox] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!open || selected) return;
+    function place() {
+      const rect = anchorRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = Math.min(
+        Math.max(rect.width, 420),
+        window.innerWidth - rect.left - 16,
+      );
+      const top = rect.bottom + 4;
+      setBox({
+        top,
+        left: rect.left,
+        width,
+        maxHeight: Math.max(200, Math.min(380, window.innerHeight - top - 16)),
+      });
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, selected]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -155,7 +191,7 @@ export function GuestPicker({
           </button>
         </div>
       ) : (
-        <div className="relative">
+        <div ref={anchorRef} className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subdued" />
           <input
             ref={inputRef}
@@ -177,55 +213,69 @@ export function GuestPicker({
         </div>
       )}
 
-      {open && !selected && (
-        <ul
-          id="guest-options"
-          role="listbox"
-          className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-border bg-canvas py-1 shadow-popover"
-        >
-          {matches.map((guest) => (
-            <li key={guest.id} role="option" aria-selected={false}>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setSelected(guest);
-                  setOpen(false);
-                  setQuery("");
-                }}
-                className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-surface-1"
-              >
-                <span className="text-body font-semibold text-ink">
-                  {guest.name}
-                </span>
-                {(guest.email || guest.phone) && (
-                  <span className="truncate text-[12px] text-ink-subdued">
-                    {[guest.email, guest.phone].filter(Boolean).join(" · ")}
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-          {matches.length === 0 && (
-            <li className="px-3 py-2 text-[12px] text-ink-subdued">
-              Nenhum hóspede com «{query}».
-            </li>
-          )}
-          <li className="border-t border-border">
+      {open &&
+        !selected &&
+        box &&
+        createPortal(
+          <div
+            style={{
+              top: box.top,
+              left: box.left,
+              width: box.width,
+              maxHeight: box.maxHeight,
+            }}
+            className="fixed z-[60] flex flex-col overflow-hidden rounded-md border border-border bg-canvas shadow-popover"
+          >
+            <ul
+              id="guest-options"
+              role="listbox"
+              className="min-h-0 flex-1 overflow-y-auto py-1"
+            >
+              {matches.map((guest) => (
+                <li key={guest.id} role="option" aria-selected={false}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setSelected(guest);
+                      setOpen(false);
+                      setQuery("");
+                    }}
+                    className="flex w-full min-w-0 flex-col items-start px-3 py-2 text-left hover:bg-surface-1"
+                  >
+                    <span className="w-full truncate text-body font-semibold text-ink">
+                      {guest.name}
+                    </span>
+                    {(guest.email || guest.phone) && (
+                      <span className="w-full truncate text-[12px] text-ink-subdued">
+                        {[guest.email, guest.phone].filter(Boolean).join(" · ")}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+              {matches.length === 0 && (
+                <li className="px-3 py-2 text-[12px] text-ink-subdued">
+                  Nenhum hóspede com «{query}».
+                </li>
+              )}
+            </ul>
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={startCreating}
-              className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-body font-semibold text-action hover:bg-action/5"
+              className="flex w-full shrink-0 items-center gap-2 border-t border-border px-3 py-2.5 text-left text-body font-semibold text-action hover:bg-action/5"
             >
-              <UserPlus className="h-4 w-4" />
-              {query.trim()
-                ? `Criar novo hóspede «${query.trim()}»`
-                : "Criar novo hóspede"}
+              <UserPlus className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                {query.trim()
+                  ? `Criar novo hóspede «${query.trim()}»`
+                  : "Criar novo hóspede"}
+              </span>
             </button>
-          </li>
-        </ul>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
