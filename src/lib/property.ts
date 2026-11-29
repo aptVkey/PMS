@@ -16,6 +16,8 @@ export type Property = {
   // check-in/checkout. Opcionais porque nem todas as queries as selecionam.
   check_in_time?: string;
   check_out_time?: string;
+  // Link para o hóspede avaliar (Google, etc.) — variável {{review_link}}.
+  review_url?: string | null;
   created_at: string;
   updated_at: string;
 };

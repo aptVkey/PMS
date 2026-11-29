@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Pencil, Play, Plus, Trash2, Workflow } from "lucide-react";
+import { Pencil, Play, Plus, Route, Trash2, Workflow } from "lucide-react";
 import type { Property } from "@/lib/property";
 import type {
   EmailFlow,
@@ -9,7 +9,12 @@ import type {
   EmailList,
   EmailTemplate,
 } from "@/lib/email-marketing";
-import { deleteFlow, runAutomationsNow, setFlowActive } from "./actions";
+import {
+  createGuestJourney,
+  deleteFlow,
+  runAutomationsNow,
+  setFlowActive,
+} from "./actions";
 import { FlowFormModal } from "./flow-form-modal";
 import { ConfirmDeleteModal } from "./confirm-delete-modal";
 import dynamic from "next/dynamic";
@@ -98,6 +103,17 @@ export function FlowsSection({
   );
   const [deletingFlow, setDeletingFlow] = useState<EmailFlow | null>(null);
   const [isToggling, startToggle] = useTransition();
+  const [creatingJourney, startJourney] = useTransition();
+  const [journeyError, setJourneyError] = useState<string | null>(null);
+
+  function createJourney() {
+    setJourneyError(null);
+    startJourney(async () => {
+      const result = await createGuestJourney();
+      if ("error" in result) setJourneyError(result.error);
+      else setSelectedFlowId(result.flowId);
+    });
+  }
 
   // Se o fluxo selecionado desapareceu (apagado), cai para o primeiro.
   const flow = flows.find((f) => f.id === selectedFlowId) ?? flows[0] ?? null;
@@ -128,15 +144,32 @@ export function FlowsSection({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setEditingFlow("new")}
-          className="flex min-h-11 items-center gap-2 rounded-md bg-action px-4 text-body font-semibold text-on-primary transition-colors duration-fast ease-standard hover:bg-action-hover"
-        >
-          <Plus className="h-4 w-4" strokeWidth={2.5} />
-          Novo fluxo
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={createJourney}
+            disabled={creatingJourney}
+            title="Cria 7 modelos e um fluxo desativado com a jornada completa do hóspede, para ajustares e ativares."
+            className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-canvas px-4 text-body font-semibold text-ink transition-colors duration-fast ease-standard hover:border-action hover:text-action disabled:opacity-60"
+          >
+            <Route className="h-4 w-4" strokeWidth={2} />
+            {creatingJourney ? "A criar…" : "Criar jornada do hóspede"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingFlow("new")}
+            className="flex min-h-11 items-center gap-2 rounded-md bg-action px-4 text-body font-semibold text-on-primary transition-colors duration-fast ease-standard hover:bg-action-hover"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            Novo fluxo
+          </button>
+        </div>
       </div>
+      {journeyError && (
+        <p aria-live="polite" className="text-body text-error">
+          {journeyError}
+        </p>
+      )}
 
       {!flow ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-canvas py-16 text-center">

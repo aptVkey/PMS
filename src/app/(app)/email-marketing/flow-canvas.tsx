@@ -44,6 +44,7 @@ import {
   TRIGGER_TYPE_LABELS,
   TRIGGER_TYPES,
   describeTrigger,
+  SEND_CONDITION_SHORT,
   formatMinutes,
   resolveEffectiveTrigger,
   type EmailFlowStep,
@@ -421,6 +422,9 @@ function FlowCanvasInner({
       }
       if (step.list_id) {
         filters.push(`Lista: ${listById.get(step.list_id)?.name ?? "?"}`);
+      }
+      if (step.send_condition) {
+        filters.push(SEND_CONDITION_SHORT[step.send_condition]);
       }
 
       builtNodes.push({

@@ -13,6 +13,7 @@ import {
   type EffectiveTrigger,
   type EmailFlowStep,
   type ListFilter,
+  type TemplateVariables,
 } from "@/lib/email-marketing";
 
 type Candidate = {
@@ -28,6 +29,9 @@ type Candidate = {
   check_out: string;
   booking_number: number;
   access_code: string | null;
+  checkin_token: string | null;
+  num_guests: number | null;
+  review_url: string | null;
 };
 
 const DEFAULT_TIMES = { checkIn: "15:00", checkOut: "11:00" };
@@ -177,13 +181,21 @@ async function findCandidates(
   trigger: EffectiveTrigger,
   activatedAt: string,
 ): Promise<Candidate[]> {
-  const { data, error } = await admin.rpc("email_flow_candidates", {
+  // Com hora fixa, o desvio da âncora conta em dias inteiros e o resto
+  // (passos seguintes "aguardar X") soma-se depois dessa hora.
+  const fixed = trigger.sendAtTime;
+  const { data, error } = await admin.rpc("email_flow_candidates_v2", {
     p_trigger_type: trigger.triggerType,
     p_offset_reference: trigger.offsetReference,
-    p_offset_minutes: trigger.offsetMinutes,
+    p_offset_minutes: fixed
+      ? trigger.offsetMinutes - trigger.anchorOffsetMinutes
+      : trigger.offsetMinutes,
     p_trigger_param: trigger.triggerParam,
     p_activated_at: activatedAt,
     p_property_id: step.property_id,
+    p_send_at_time: fixed,
+    p_day_offset: fixed ? Math.round(trigger.anchorOffsetMinutes / 1440) : 0,
+    p_condition: step.send_condition,
   });
 
   if (error || !data) return [];
@@ -198,12 +210,25 @@ async function findCandidates(
   return candidates;
 }
 
+// Endereço público da app (para o link do check-in online nos emails).
+export function appBaseUrl(appUrl: string | null | undefined): string {
+  return (appUrl || process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+}
+
 function buildVariables(
   candidate: Candidate,
   times: { checkIn: string; checkOut: string },
-) {
+  baseUrl: string,
+): TemplateVariables {
   return {
     guest_name: candidate.guest_name,
+    guest_first_name: candidate.guest_name.trim().split(/\s+/)[0] ?? "",
+    num_guests: String(candidate.num_guests ?? ""),
+    checkin_link:
+      baseUrl && candidate.checkin_token
+        ? `${baseUrl}/checkin/${candidate.checkin_token}`
+        : "",
+    review_link: candidate.review_url ?? "",
     check_in: formatDateLabel(candidate.check_in),
     check_out: formatDateLabel(candidate.check_out),
     room_name: candidate.room_name,
@@ -233,12 +258,13 @@ export async function runAutomations(): Promise<AutomationRunSummary> {
 
   const { data: settings } = await admin
     .from("integration_settings")
-    .select("resend_from_email, resend_from_name")
+    .select("resend_from_email, resend_from_name, app_url")
     .eq("id", true)
     .maybeSingle();
 
   const fromEmail = settings?.resend_from_email as string | null;
   const fromName = (settings?.resend_from_name as string | null) || undefined;
+  const baseUrl = appBaseUrl(settings?.app_url as string | null);
   const resend = await createResendClient();
 
   // Horas de check-in/checkout por alojamento, para as variáveis do email.
@@ -334,6 +360,7 @@ export async function runAutomations(): Promise<AutomationRunSummary> {
         const variables = buildVariables(
           candidate,
           propertyTimes.get(candidate.property_id) ?? DEFAULT_TIMES,
+          baseUrl,
         );
         const subject = renderTemplate(template.subject, variables);
         const html = renderTemplate(template.body_html, variables, {

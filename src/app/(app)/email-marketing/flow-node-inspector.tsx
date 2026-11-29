@@ -10,6 +10,9 @@ import {
   DURATION_UNITS,
   OFFSET_REFERENCE_LABELS,
   OFFSET_REFERENCES,
+  SEND_CONDITIONS,
+  SEND_CONDITION_LABELS,
+  type SendCondition,
   TRIGGER_TYPE_HINTS,
   TRIGGER_TYPE_LABELS,
   TRIGGER_TYPES,
@@ -153,21 +156,35 @@ export function TriggerForm({ step }: { step: EmailFlowStep }) {
   );
   const [amount, setAmount] = useState(String(initialDuration.amount));
   const [unit, setUnit] = useState<DurationUnit>(initialDuration.unit);
+  // Check-in/checkout: relativo à hora do alojamento, ou num dia a hora fixa.
+  const [timeMode, setTimeMode] = useState<"relative" | "fixed">(
+    step.send_at_time ? "fixed" : "relative",
+  );
+  const [fixedTime, setFixedTime] = useState(
+    (step.send_at_time ?? "09:00").slice(0, 5),
+  );
+  const [dayOffset, setDayOffset] = useState(
+    step.send_at_time ? Math.round(step.offset_minutes / 1440) : 0,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const hasDelay = triggerType !== "cleaning_ready_on_checkin";
-  const canBeBefore = triggerType === "date_offset";
-  const signed =
-    toMinutes(parseAmount(amount), unit) *
-    (canBeBefore && direction === "before" ? -1 : 1);
+  const isDateOffset = triggerType === "date_offset";
+  const fixed = isDateOffset && timeMode === "fixed";
+  const hasDelay = triggerType !== "cleaning_ready_on_checkin" && !fixed;
+  const canBeBefore = isDateOffset;
+  const signed = fixed
+    ? dayOffset * 1440
+    : toMinutes(parseAmount(amount), unit) *
+      (canBeBefore && direction === "before" ? -1 : 1);
 
   const preview = describeTrigger({
     trigger_type: triggerType,
-    offset_reference: triggerType === "date_offset" ? reference : null,
-    offset_minutes: hasDelay ? signed : 0,
+    offset_reference: isDateOffset ? reference : null,
+    offset_minutes: hasDelay || fixed ? signed : 0,
     trigger_param: triggerType === "booking_status" ? status : null,
+    send_at_time: fixed ? fixedTime : null,
   });
 
   function handleSave() {
@@ -179,7 +196,8 @@ export function TriggerForm({ step }: { step: EmailFlowStep }) {
         triggerType,
         offsetReference: triggerType === "date_offset" ? reference : null,
         triggerParam: triggerType === "booking_status" ? status : null,
-        offsetMinutes: hasDelay ? signed : 0,
+        offsetMinutes: hasDelay || fixed ? signed : 0,
+        sendAtTime: fixed ? fixedTime : null,
       });
       if ("error" in result) {
         setError(result.error);
@@ -261,10 +279,76 @@ export function TriggerForm({ step }: { step: EmailFlowStep }) {
               </option>
             ))}
           </select>
+        </div>
+      )}
+
+      {isDateOffset && (
+        <div className="flex flex-col gap-1.5">
+          <span className={labelClasses}>Momento do envio</span>
+          <div className="ui-segmented grid grid-cols-2 rounded-md border border-border p-0.5">
+            {(
+              [
+                ["relative", "Antes/depois da hora"],
+                ["fixed", "Num dia, a uma hora"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => {
+                  setTimeMode(value);
+                  setSaved(false);
+                }}
+                className={`rounded px-2 py-1.5 text-[12px] font-semibold ${
+                  timeMode === value
+                    ? "bg-surface-2 text-primary"
+                    : "text-ink-muted hover:bg-surface-1"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <p className="text-[12px] text-ink-subdued">
-            Usa a hora de check-in/checkout definida em cada alojamento
-            (Alojamentos → Detalhes).
+            {fixed
+              ? "Ex.: «no dia do checkout, às 09:00» — igual em todos os alojamentos."
+              : "Relativo à hora de check-in/checkout de cada alojamento (Alojamentos → Detalhes)."}
           </p>
+        </div>
+      )}
+
+      {fixed && (
+        <div className="flex flex-col gap-1.5">
+          <span className={labelClasses}>Dia e hora</span>
+          <div className="flex gap-2">
+            <select
+              value={dayOffset}
+              onChange={(e) => {
+                setDayOffset(Number(e.target.value));
+                setSaved(false);
+              }}
+              aria-label="Dia"
+              className={`${inlineInputClasses} min-w-0 flex-1`}
+            >
+              {[-7, -5, -3, -2, -1, 0, 1, 2, 3, 5, 7].map((d) => (
+                <option key={d} value={d}>
+                  {d === 0
+                    ? `No dia do ${OFFSET_REFERENCE_LABELS[reference]}`
+                    : `${Math.abs(d)} ${Math.abs(d) === 1 ? "dia" : "dias"} ${d < 0 ? "antes" : "depois"}`}
+                </option>
+              ))}
+            </select>
+            <input
+              type="time"
+              value={fixedTime}
+              onChange={(e) => {
+                setFixedTime(e.target.value);
+                setSaved(false);
+              }}
+              aria-label="Hora"
+              className={`${inlineInputClasses} w-28 shrink-0`}
+            />
+          </div>
         </div>
       )}
 
@@ -364,6 +448,9 @@ export function EmailInspector({
   const [templateId, setTemplateId] = useState(step.template_id ?? "");
   const [listId, setListId] = useState(step.list_id ?? "");
   const [propertyId, setPropertyId] = useState(step.property_id ?? "");
+  const [condition, setCondition] = useState<SendCondition | "">(
+    step.send_condition ?? "",
+  );
   const [amount, setAmount] = useState(String(initialDelay.amount));
   const [unit, setUnit] = useState<DurationUnit>(initialDelay.unit);
   // Passo seguinte: espera depois do email anterior, ou tem gatilho próprio.
@@ -396,6 +483,7 @@ export function EmailInspector({
         templateId: templateId || null,
         listId: listId || null,
         propertyId: propertyId || null,
+        condition: condition || null,
         delayMinutes: isChild && timing === "after" ? delayMinutes : undefined,
       });
       if ("error" in result) {
@@ -538,6 +626,31 @@ export function EmailInspector({
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="node-condition" className={labelClasses}>
+          Condição
+        </label>
+        <select
+          id="node-condition"
+          value={condition}
+          onChange={(e) => {
+            setCondition(e.target.value as SendCondition | "");
+            setSaved(false);
+          }}
+          className={inputClasses}
+        >
+          <option value="">Enviar sempre</option>
+          {SEND_CONDITIONS.map((c) => (
+            <option key={c} value={c}>
+              {SEND_CONDITION_LABELS[c]}
+            </option>
+          ))}
+        </select>
+        <p className="text-[12px] text-ink-subdued">
+          Ex.: o pedido de check-in online só vai a quem ainda não o fez.
+        </p>
       </div>
 
       <div className="flex flex-col gap-1.5">

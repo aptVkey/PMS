@@ -36,6 +36,20 @@ export const OFFSET_REFERENCE_LABELS: Record<OffsetReference, string> = {
   check_out: "checkout",
 };
 
+// Condição opcional de cada passo: estado do check-in online da reserva.
+export const SEND_CONDITIONS = ["checkin_pending", "checkin_done"] as const;
+export type SendCondition = (typeof SEND_CONDITIONS)[number];
+
+export const SEND_CONDITION_LABELS: Record<SendCondition, string> = {
+  checkin_pending: "Só se o check-in online ainda não foi feito",
+  checkin_done: "Só se o check-in online já foi feito",
+};
+
+export const SEND_CONDITION_SHORT: Record<SendCondition, string> = {
+  checkin_pending: "Check-in por fazer",
+  checkin_done: "Check-in feito",
+};
+
 export const LIST_KINDS = ["manual", "dynamic", "segment"] as const;
 export type ListKind = (typeof LIST_KINDS)[number];
 
@@ -111,6 +125,11 @@ export type EmailFlowStep = {
   pos_y: number | null;
   list_id: string | null;
   property_id: string | null;
+  // Hora fixa ("HH:MM:SS") para gatilhos de check-in/checkout: envia no dia
+  // (offset_minutes em dias inteiros) a esta hora, em vez de relativo à hora
+  // do alojamento.
+  send_at_time: string | null;
+  send_condition: SendCondition | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -191,6 +210,7 @@ type StepTriggerFields = Pick<
   | "trigger_param"
   | "offset_minutes"
   | "is_active"
+  | "send_at_time"
 >;
 
 export type EffectiveTrigger = {
@@ -202,6 +222,10 @@ export type EffectiveTrigger = {
   triggerParam: string | null;
   // Atraso total desde o evento do gatilho (do passo-âncora para baixo).
   offsetMinutes: number;
+  // Hora fixa do passo-âncora (só date_offset) e o desvio próprio da âncora
+  // (em dias inteiros quando há hora fixa).
+  sendAtTime: string | null;
+  anchorOffsetMinutes: number;
   // Falso se o passo ou qualquer antecessor estiver desativado.
   active: boolean;
   depth: number;
@@ -240,6 +264,11 @@ export function resolveEffectiveTrigger(
         offsetReference: anchor.offset_reference,
         triggerParam: anchor.trigger_param,
         offsetMinutes: offset,
+        sendAtTime:
+          anchor.trigger_type === "date_offset"
+            ? (anchor.send_at_time ?? null)
+            : null,
+        anchorOffsetMinutes: anchor.offset_minutes,
         active,
         depth,
       };
@@ -258,6 +287,7 @@ export function describeTrigger(step: {
   offset_reference: OffsetReference | null;
   offset_minutes: number;
   trigger_param: string | null;
+  send_at_time?: string | null;
 }): string {
   const minutes = step.offset_minutes;
   const after = (event: string) =>
@@ -286,6 +316,13 @@ export function describeTrigger(step: {
       const reference = step.offset_reference
         ? OFFSET_REFERENCE_LABELS[step.offset_reference]
         : "?";
+      if (step.send_at_time) {
+        const time = step.send_at_time.slice(0, 5);
+        const days = Math.round(minutes / 1440);
+        if (days === 0) return `No dia do ${reference}, às ${time}`;
+        const n = Math.abs(days);
+        return `${n} ${n === 1 ? "dia" : "dias"} ${days < 0 ? "antes" : "depois"} do ${reference}, às ${time}`;
+      }
       if (minutes === 0) return `À hora do ${reference}`;
       if (minutes < 0) return `${formatMinutes(minutes)} antes do ${reference}`;
       return `${formatMinutes(minutes)} depois do ${reference}`;
@@ -305,6 +342,10 @@ export const BOOKING_STATUS_NAMES: Record<string, string> = {
 
 export type TemplateVariables = {
   guest_name: string;
+  guest_first_name: string;
+  num_guests: string;
+  checkin_link: string;
+  review_link: string;
   check_in: string;
   check_out: string;
   room_name: string;
@@ -317,6 +358,10 @@ export type TemplateVariables = {
 
 export const TEMPLATE_VARIABLE_KEYS = [
   "guest_name",
+  "guest_first_name",
+  "num_guests",
+  "checkin_link",
+  "review_link",
   "check_in",
   "check_out",
   "room_name",
@@ -338,6 +383,41 @@ const HTML_ESCAPES: Record<string, string> = {
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 }
+
+// Descrição de cada variável, para o editor de modelos.
+export const TEMPLATE_VARIABLE_LABELS: Record<keyof TemplateVariables, string> =
+  {
+    guest_name: "Nome completo do hóspede",
+    guest_first_name: "Primeiro nome",
+    num_guests: "N.º de hóspedes",
+    checkin_link: "Link do check-in online",
+    review_link: "Link de avaliação do alojamento",
+    check_in: "Data de check-in",
+    check_out: "Data de check-out",
+    room_name: "Unidade / quarto",
+    property_name: "Alojamento",
+    booking_number: "N.º da reserva",
+    access_code: "Código de acesso (portas)",
+    check_in_time: "Hora de check-in",
+    check_out_time: "Hora de check-out",
+  };
+
+// Valores de exemplo para pré-visualizar e enviar testes.
+export const SAMPLE_TEMPLATE_VARIABLES: TemplateVariables = {
+  guest_name: "Ana Ruiz García",
+  guest_first_name: "Ana",
+  num_guests: "2",
+  checkin_link: "https://exemplo.pt/checkin/…",
+  review_link: "https://g.page/r/exemplo/review",
+  check_in: "10 dez 2026",
+  check_out: "13 dez 2026",
+  room_name: "Correeira 206",
+  property_name: "Correeira 206",
+  booking_number: "384",
+  access_code: "4821#",
+  check_in_time: "15:00",
+  check_out_time: "11:00",
+};
 
 // Substitui {{variavel}} pelo valor correspondente. Variáveis desconhecidas ou
 // sem valor ficam como texto vazio, para nunca aparecer "{{...}}" por enviar.

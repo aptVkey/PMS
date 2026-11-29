@@ -376,6 +376,7 @@ export async function updateProperty(
     description?: string;
     checkInTime?: string;
     checkOutTime?: string;
+    reviewUrl?: string;
   },
 ): Promise<{ error: string } | { success: true }> {
   const denied = await requirePermission("quartos");
@@ -415,6 +416,14 @@ export async function updateProperty(
       return { error: "Hora de check-out inválida." };
     }
     payload.check_out_time = updates.checkOutTime;
+  }
+
+  if (updates.reviewUrl !== undefined) {
+    const value = updates.reviewUrl.trim();
+    if (value && !/^https:\/\/[^\s]+$/i.test(value)) {
+      return { error: "O link de avaliação tem de começar por https://" };
+    }
+    payload.review_url = value || null;
   }
 
   if (Object.keys(payload).length === 0) {

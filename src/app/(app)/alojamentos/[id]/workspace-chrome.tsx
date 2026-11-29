@@ -8,6 +8,7 @@ import { PROPERTY_TYPE_LABELS, type Property } from "@/lib/property";
 import { PropertyNameForm } from "../property-name-form";
 import { PropertyDescriptionForm } from "../property-description-form";
 import { PropertyTimesForm } from "../property-times-form";
+import { PropertyReviewForm } from "../property-review-form";
 import { ConfirmDeletePropertyModal } from "../confirm-delete-property-modal";
 
 const TABS = [
@@ -29,6 +30,7 @@ export function WorkspaceChrome({ property }: { property: Property }) {
     checkIn: property.check_in_time ?? "15:00:00",
     checkOut: property.check_out_time ?? "11:00:00",
   });
+  const [reviewUrl, setReviewUrl] = useState(property.review_url ?? null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const base = `/alojamentos/${property.id}`;
@@ -66,6 +68,13 @@ export function WorkspaceChrome({ property }: { property: Property }) {
               checkInTime={times.checkIn}
               checkOutTime={times.checkOut}
               onSaved={setTimes}
+            />
+          </div>
+          <div className="mt-2">
+            <PropertyReviewForm
+              propertyId={property.id}
+              reviewUrl={reviewUrl}
+              onSaved={setReviewUrl}
             />
           </div>
         </div>

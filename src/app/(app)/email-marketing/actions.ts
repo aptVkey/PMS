@@ -10,7 +10,12 @@ import {
   LIST_KINDS,
   TRIGGER_TYPES,
   OFFSET_REFERENCES,
+  SEND_CONDITIONS,
+  SAMPLE_TEMPLATE_VARIABLES,
+  renderTemplate,
 } from "@/lib/email-marketing";
+import { createResendClient } from "@/lib/resend";
+import { GUEST_JOURNEY } from "@/lib/guest-journey";
 
 export type FormState = { error: string } | { success: true } | undefined;
 
@@ -454,6 +459,7 @@ const EmailNodeSchema = z.object({
   propertyId: z.string().min(1).nullable(),
   // Só se aplica a passos que têm um passo anterior.
   delayMinutes: z.number().int().min(0).max(MAX_OFFSET_MINUTES).optional(),
+  condition: z.enum(SEND_CONDITIONS).nullable().optional(),
 });
 
 export async function saveEmailNode(
@@ -479,6 +485,9 @@ export async function saveEmailNode(
     list_id: parsed.data.listId,
     property_id: parsed.data.propertyId,
   };
+  if (parsed.data.condition !== undefined) {
+    payload.send_condition = parsed.data.condition;
+  }
   if (step.parent_step_id && parsed.data.delayMinutes !== undefined) {
     payload.offset_minutes = parsed.data.delayMinutes;
   }
@@ -502,6 +511,12 @@ const TriggerNodeSchema = z.object({
   offsetReference: z.enum(OFFSET_REFERENCES).nullable(),
   triggerParam: z.string().min(1).nullable(),
   offsetMinutes: OffsetMinutesSchema,
+  // "HH:MM" — só para check-in/checkout: envia nesse dia a essa hora.
+  sendAtTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .nullable()
+    .optional(),
 });
 
 // Guarda o gatilho de um passo: o da raiz, ou um gatilho próprio de um passo
@@ -515,8 +530,13 @@ export async function saveTriggerNode(
   const parsed = TriggerNodeSchema.safeParse(input);
   if (!parsed.success) return { error: "Verifica os campos do gatilho." };
 
-  const { stepId, triggerType, offsetReference, triggerParam, offsetMinutes } =
-    parsed.data;
+  const { stepId, triggerType, offsetReference, triggerParam } = parsed.data;
+  const sendAtTime =
+    triggerType === "date_offset" ? (parsed.data.sendAtTime ?? null) : null;
+  // Com hora fixa, o desvio conta em dias inteiros.
+  const offsetMinutes = sendAtTime
+    ? Math.round(parsed.data.offsetMinutes / 1440) * 1440
+    : parsed.data.offsetMinutes;
 
   if (triggerType === "date_offset" && !offsetReference) {
     return { error: "Escolhe se é relativo ao check-in ou ao checkout." };
@@ -547,6 +567,7 @@ export async function saveTriggerNode(
       offset_minutes: offsetMinutes,
       offset_days:
         triggerType === "date_offset" ? Math.trunc(offsetMinutes / 1440) : null,
+      send_at_time: sendAtTime,
     })
     .eq("id", stepId);
 
@@ -593,6 +614,7 @@ export async function clearStepTrigger(
       offset_reference: null,
       trigger_param: null,
       offset_days: null,
+      send_at_time: null,
       offset_minutes: delay.data,
     })
     .eq("id", stepId);
@@ -690,6 +712,7 @@ export async function reparentFlowNode(
       offset_reference: null,
       trigger_param: null,
       offset_days: null,
+      send_at_time: null,
       offset_minutes: Math.max(0, step.offset_minutes as number) || 24 * 60,
     })
     .eq("id", stepId);
@@ -762,4 +785,143 @@ export async function runAutomationsNow(): Promise<
   const summary = await runAutomations();
   revalidatePath("/email-marketing");
   return { success: true, summary };
+}
+
+// ---------- Email de teste ----------
+
+const TestEmailSchema = z.object({
+  templateId: z.string().min(1),
+  to: z.email({ error: "Indica um email válido." }),
+});
+
+// Envia um modelo com valores de exemplo para o email indicado — para rever
+// o texto e o aspeto antes de ativar um fluxo.
+export async function sendTestEmail(
+  input: z.input<typeof TestEmailSchema>,
+): Promise<ActionResult> {
+  const denied = await requirePermission(PERMISSION);
+  if (denied) return denied;
+
+  const parsed = TestEmailSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Email inválido." };
+  }
+
+  const supabase = await createClient();
+  const [{ data: template }, { data: settings }] = await Promise.all([
+    supabase
+      .from("email_templates")
+      .select("subject, body_html")
+      .eq("id", parsed.data.templateId)
+      .maybeSingle(),
+    supabase
+      .from("integration_settings")
+      .select("resend_from_email, resend_from_name")
+      .eq("id", true)
+      .maybeSingle(),
+  ]);
+
+  if (!template) return { error: "O modelo já não existe." };
+  const fromEmail = settings?.resend_from_email as string | null;
+  const fromName = (settings?.resend_from_name as string | null) || undefined;
+  const resend = await createResendClient();
+  if (!resend || !fromEmail) {
+    return {
+      error:
+        "O envio de emails não está configurado. Em Integrações → Resend, indica a chave e o email remetente.",
+    };
+  }
+
+  try {
+    const result = await resend.emails.send({
+      from: fromName ? `${fromName} <${fromEmail}>` : fromEmail,
+      to: parsed.data.to,
+      subject: `[Teste] ${renderTemplate(template.subject, SAMPLE_TEMPLATE_VARIABLES)}`,
+      html: renderTemplate(template.body_html, SAMPLE_TEMPLATE_VARIABLES, {
+        html: true,
+      }),
+    });
+    if (result.error) return { error: result.error.message };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Não foi possível enviar.",
+    };
+  }
+  return { success: true };
+}
+
+// ---------- Jornada do hóspede (pré-montada) ----------
+
+// Cria os modelos e um fluxo com a jornada completa do hóspede, DESATIVADO,
+// para a equipa rever e ajustar no canvas antes de ligar.
+export async function createGuestJourney(): Promise<
+  { error: string } | { success: true; flowId: string }
+> {
+  const denied = await requirePermission(PERMISSION);
+  if (denied) return denied;
+
+  const supabase = await createClient();
+
+  const { data: flow, error: flowError } = await supabase
+    .from("email_flows")
+    .insert({
+      name: "Jornada do hóspede",
+      description:
+        "Confirmação, check-in online, chegada, códigos de acesso, acompanhamento, véspera de saída e avaliação.",
+      is_active: false,
+    })
+    .select("id")
+    .single();
+  if (flowError || !flow) {
+    return { error: "Não foi possível criar o fluxo. Tenta novamente." };
+  }
+
+  const { data: templates, error: templatesError } = await supabase
+    .from("email_templates")
+    .insert(
+      GUEST_JOURNEY.map((step) => ({
+        name: step.templateName,
+        subject: step.subject,
+        body_html: step.bodyHtml,
+      })),
+    )
+    .select("id, name");
+  if (templatesError || !templates) {
+    await supabase.from("email_flows").delete().eq("id", flow.id);
+    return { error: "Não foi possível criar os modelos. Tenta novamente." };
+  }
+  const templateIdByName = new Map(
+    templates.map((t) => [t.name as string, t.id as string]),
+  );
+
+  // Cada email é um ramo próprio, com o seu gatilho visível por cima no
+  // canvas (2 filas: 4 + 3). Desativar um email não afeta os outros.
+  const { error: stepsError } = await supabase.from("email_flow_steps").insert(
+    GUEST_JOURNEY.map((step, index) => ({
+      flow_id: flow.id,
+      position: index,
+      parent_step_id: null,
+      template_id: templateIdByName.get(step.templateName) ?? null,
+      trigger_type: step.trigger.type,
+      offset_reference: step.trigger.reference ?? null,
+      offset_minutes: step.trigger.offsetMinutes,
+      offset_days:
+        step.trigger.type === "date_offset"
+          ? Math.trunc(step.trigger.offsetMinutes / 1440)
+          : null,
+      trigger_param: null,
+      send_at_time: step.trigger.sendAtTime ?? null,
+      send_condition: step.condition ?? null,
+      pos_x: (index % 4) * 310,
+      pos_y: 130 + Math.floor(index / 4) * 420,
+    })),
+  );
+  if (stepsError) {
+    return {
+      error: "O fluxo foi criado mas faltaram passos. Revê-o no canvas.",
+    };
+  }
+
+  revalidatePath("/email-marketing");
+  return { success: true, flowId: flow.id as string };
 }
