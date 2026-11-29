@@ -301,6 +301,8 @@ export function isValidPortugueseNif(value: string): boolean {
 
 export type InvoiceInput = {
   bookingCode: string;
+  // Chave única desta emissão (softwares com proteção contra duplicados).
+  idempotencyKey?: string;
   propertyName: string;
   roomName: string;
   checkIn: string;

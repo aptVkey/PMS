@@ -57,6 +57,18 @@ import {
   type MoloniOptions,
   type MoloniSettings,
 } from "@/lib/moloni-config";
+import {
+  IX_API_KEY,
+  loadIxConfig,
+  loadIxOptions,
+  verifyIxKey,
+} from "@/lib/invoicexpress";
+import {
+  IX_DOCUMENT_TYPES,
+  normalizeIxSettings,
+  type IxOptions,
+  type IxSettings,
+} from "@/lib/invoicexpress-config";
 
 const StripeSettingsSchema = z.object({
   // Vazio significa "manter a chave que já lá está" — assim o formulário pode
@@ -1024,14 +1036,18 @@ export async function disconnectTocOnline(): Promise<
   // Se era o software ativo, passa para o Moloni (se ligado) ou nenhum.
   const { data: active } = await admin
     .from("integration_settings")
-    .select("invoicing_provider, moloni_company_id")
+    .select("invoicing_provider, moloni_company_id, invoicexpress_key_hint")
     .eq("id", true)
     .maybeSingle();
   if (active?.invoicing_provider === "toconline") {
     await admin
       .from("integration_settings")
       .update({
-        invoicing_provider: active.moloni_company_id ? "moloni" : null,
+        invoicing_provider: active.moloni_company_id
+          ? "moloni"
+          : active.invoicexpress_key_hint
+            ? "invoicexpress"
+            : null,
       })
       .eq("id", true);
   }
@@ -1236,7 +1252,9 @@ export async function disconnectMoloni(): Promise<
   );
   const { data: row } = await admin
     .from("integration_settings")
-    .select("invoicing_provider, toconline_client_hint, moloni_settings")
+    .select(
+      "invoicing_provider, toconline_client_hint, invoicexpress_key_hint, moloni_settings",
+    )
     .eq("id", true)
     .maybeSingle();
   const { error } = await admin
@@ -1253,7 +1271,11 @@ export async function disconnectMoloni(): Promise<
       },
       ...(row?.invoicing_provider === "moloni"
         ? {
-            invoicing_provider: row.toconline_client_hint ? "toconline" : null,
+            invoicing_provider: row.toconline_client_hint
+              ? "toconline"
+              : row.invoicexpress_key_hint
+                ? "invoicexpress"
+                : null,
           }
         : {}),
     })
@@ -1269,19 +1291,23 @@ export async function setInvoicingProvider(
 ): Promise<{ error: string } | { success: true }> {
   const denied = await requireAdmin();
   if (denied) return denied;
-  const parsed = z.enum(["toconline", "moloni"]).safeParse(provider);
+  const parsed = z
+    .enum(["toconline", "moloni", "invoicexpress"])
+    .safeParse(provider);
   if (!parsed.success) return { error: "Software inválido." };
   const admin = createAdminClient();
   if (!admin) return { error: "Sem acesso ao servidor de dados." };
   const { data: row } = await admin
     .from("integration_settings")
-    .select("toconline_client_hint, moloni_company_id")
+    .select("toconline_client_hint, moloni_company_id, invoicexpress_key_hint")
     .eq("id", true)
     .maybeSingle();
   const ready =
     parsed.data === "toconline"
       ? Boolean(row?.toconline_client_hint)
-      : Boolean(row?.moloni_company_id);
+      : parsed.data === "moloni"
+        ? Boolean(row?.moloni_company_id)
+        : Boolean(row?.invoicexpress_key_hint);
   if (!ready) return { error: "Liga primeiro esse software." };
   const { error } = await admin
     .from("integration_settings")
@@ -1290,5 +1316,177 @@ export async function setInvoicingProvider(
   if (error) return { error: "Não foi possível guardar." };
   revalidatePath("/integracoes");
   revalidatePath("/automacao");
+  return { success: true };
+}
+
+// ---------- InvoiceXpress (faturação) ----------
+
+// Guarda e valida a chave de API (lê as séries e as taxas da conta).
+export async function saveInvoiceXpressKey(
+  _prevState: IntegrationsFormState,
+  formData: FormData,
+): Promise<IntegrationsFormState> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const parsed = z
+    .string()
+    .trim()
+    .min(10, { error: "Indica a chave de API da InvoiceXpress." })
+    .max(200)
+    .safeParse(formData.get("apiKey"));
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Chave inválida." };
+  }
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+
+  const verification = await verifyIxKey(parsed.data);
+  if (!verification.success) return { error: verification.error };
+
+  const { error: secretError } = await admin.rpc("set_integration_secret", {
+    p_name: IX_API_KEY,
+    p_value: parsed.data,
+  });
+  if (secretError) return { error: "Não foi possível guardar a chave." };
+
+  const { data: row } = await admin
+    .from("integration_settings")
+    .select("invoicexpress_settings, invoicing_provider")
+    .eq("id", true)
+    .maybeSingle();
+  const settings = normalizeIxSettings(row?.invoicexpress_settings);
+  // Pré-escolhe a série por omissão e a taxa de 6% (alojamento), se existirem.
+  if (!settings.sequence_id) {
+    const sequence =
+      verification.data.sequences.find((s) => s.isDefault) ??
+      verification.data.sequences[0];
+    if (sequence) {
+      settings.sequence_id = sequence.id;
+      settings.sequence_name = sequence.name;
+    }
+  }
+  if (!settings.tax_name) {
+    const tax = verification.data.taxes.find((t) => t.value === 6);
+    if (tax) {
+      settings.tax_name = tax.name;
+      settings.vat_percentage = tax.value;
+    }
+  }
+  const { error } = await admin
+    .from("integration_settings")
+    .update({
+      invoicexpress_key_hint: maskSecret(parsed.data),
+      invoicexpress_settings: settings,
+      ...(row?.invoicing_provider
+        ? {}
+        : { invoicing_provider: "invoicexpress" }),
+    })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível guardar. Tenta novamente." };
+
+  revalidatePath("/integracoes");
+  return {
+    success: true,
+    message: `Ligação à InvoiceXpress confirmada — ${verification.data.sequences.length} série(s) e ${verification.data.taxes.length} taxa(s).`,
+  };
+}
+
+export async function loadInvoiceXpressOptions(): Promise<
+  { error: string } | { success: true; options: IxOptions }
+> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const config = await loadIxConfig();
+  if (!config) return { error: "A InvoiceXpress não está ligada." };
+  const result = await loadIxOptions(config);
+  return result.success
+    ? { success: true, options: result.data }
+    : { error: result.error };
+}
+
+const IxSettingsSchema = z.object({
+  document_type: z.enum(IX_DOCUMENT_TYPES),
+  sequence_id: z.number().int().positive().nullable(),
+  sequence_name: z.string().max(80).nullable(),
+  tax_name: z.string().trim().min(1).max(80).nullable(),
+  vat_percentage: z.number().min(0).max(100),
+  description: z.string().trim().min(3).max(200),
+  auto_issue: z.boolean(),
+  auto_email: z.boolean(),
+  auto_credit_note: z.boolean(),
+});
+
+export async function saveInvoiceXpressSettings(
+  input: z.input<typeof IxSettingsSchema>,
+): Promise<{ error: string } | { success: true }> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const parsed = IxSettingsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Verifica os campos." };
+  }
+  const config = await loadIxConfig();
+  if (!config) return { error: "A InvoiceXpress não está ligada." };
+  const previous = config.settings;
+  const next: IxSettings = {
+    ...previous,
+    ...parsed.data,
+    auto_issue_since: parsed.data.auto_issue
+      ? (previous.auto_issue && previous.auto_issue_since) ||
+        new Date().toISOString()
+      : null,
+  };
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+  const { error } = await admin
+    .from("integration_settings")
+    .update({ invoicexpress_settings: next })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível guardar. Tenta novamente." };
+  revalidatePath("/integracoes");
+  revalidatePath("/automacao");
+  return { success: true };
+}
+
+export async function disconnectInvoiceXpress(): Promise<
+  { error: string } | { success: true }
+> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+  await admin.rpc("set_integration_secret", {
+    p_name: IX_API_KEY,
+    p_value: "",
+  });
+  const { data: row } = await admin
+    .from("integration_settings")
+    .select(
+      "invoicing_provider, toconline_client_hint, moloni_company_id, invoicexpress_settings",
+    )
+    .eq("id", true)
+    .maybeSingle();
+  const { error } = await admin
+    .from("integration_settings")
+    .update({
+      invoicexpress_key_hint: null,
+      invoicexpress_settings: {
+        ...normalizeIxSettings(row?.invoicexpress_settings),
+        auto_issue: false,
+        auto_issue_since: null,
+      },
+      ...(row?.invoicing_provider === "invoicexpress"
+        ? {
+            invoicing_provider: row.toconline_client_hint
+              ? "toconline"
+              : row.moloni_company_id
+                ? "moloni"
+                : null,
+          }
+        : {}),
+    })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível desligar a InvoiceXpress." };
+  revalidatePath("/integracoes");
   return { success: true };
 }

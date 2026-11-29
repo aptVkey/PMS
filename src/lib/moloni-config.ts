@@ -60,5 +60,6 @@ export type MoloniOptions = {
 export const INVOICING_PROVIDER_LABELS = {
   toconline: "TOC Online",
   moloni: "Moloni",
+  invoicexpress: "InvoiceXpress",
 } as const;
 export type InvoicingProviderKey = keyof typeof INVOICING_PROVIDER_LABELS;

@@ -21,6 +21,13 @@ import {
   moloniDocumentPdfUrl,
 } from "@/lib/moloni";
 import {
+  createIxCreditNote,
+  createIxInvoice,
+  emailIxDocument,
+  ixDocumentPdfUrl,
+  loadIxConfig,
+} from "@/lib/invoicexpress";
+import {
   INVOICING_PROVIDER_LABELS,
   type InvoicingProviderKey,
 } from "@/lib/moloni-config";
@@ -64,6 +71,19 @@ type Provider = {
 export async function loadProvider(
   key: InvoicingProviderKey,
 ): Promise<Provider | null> {
+  if (key === "invoicexpress") {
+    const config = await loadIxConfig();
+    if (!config) return null;
+    return {
+      key,
+      settings: config.settings,
+      createInvoice: (input) => createIxInvoice(config, input),
+      createCreditNote: (input, parent) =>
+        createIxCreditNote(config, input, parent.id),
+      pdfUrl: (id) => ixDocumentPdfUrl(config, id),
+      email: (id, to, subject) => emailIxDocument(config, id, to, subject),
+    };
+  }
   if (key === "moloni") {
     const config = await loadMoloniConfig();
     if (!config?.companyId) return null;
@@ -338,7 +358,18 @@ export async function issueBookingInvoice(
     .maybeSingle();
   if (existing) return { error: "Esta reserva já tem fatura emitida." };
 
-  const result = await provider.createInvoice(invoiceInput(booking));
+  // Chave única desta emissão: muda se a reserva voltar a ser faturada
+  // depois de uma nota de crédito.
+  const { count: creditedBefore } = await admin
+    .from("booking_invoices")
+    .select("id", { count: "exact", head: true })
+    .eq("booking_id", booking.id)
+    .eq("kind", "credit_note")
+    .eq("status", "issued");
+  const result = await provider.createInvoice({
+    ...invoiceInput(booking),
+    idempotencyKey: `${booking.id}-${creditedBefore ?? 0}`,
+  });
   if (!result.success) {
     await recordFailure(
       admin,

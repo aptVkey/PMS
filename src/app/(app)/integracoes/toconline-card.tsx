@@ -38,7 +38,7 @@ const hintClasses = "text-[12px] text-ink-subdued";
 
 export type RecentInvoice = {
   id: string;
-  provider?: "toconline" | "moloni";
+  provider?: "toconline" | "moloni" | "invoicexpress";
   kind: "invoice" | "credit_note";
   document_no: string | null;
   total: number;
@@ -578,7 +578,11 @@ export function RecentInvoices({ recent }: { recent: RecentInvoice[] }) {
                 </span>
                 {doc.provider && (
                   <span className="rounded-pill bg-surface-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subdued">
-                    {doc.provider === "moloni" ? "Moloni" : "TOC"}
+                    {doc.provider === "moloni"
+                      ? "Moloni"
+                      : doc.provider === "invoicexpress"
+                        ? "InvoiceXpress"
+                        : "TOC"}
                   </span>
                 )}
                 {doc.booking && (

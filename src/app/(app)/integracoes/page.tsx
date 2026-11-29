@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { appUrl } from "@/lib/stripe";
 import { normalizeTocSettings } from "@/lib/toconline-config";
 import { normalizeMoloniSettings } from "@/lib/moloni-config";
+import { normalizeIxSettings } from "@/lib/invoicexpress-config";
 import { moloniRedirectUri } from "@/lib/moloni";
 import { IntegracoesClient } from "./integracoes-client";
 import type { RecentInvoice } from "./toconline-card";
@@ -20,7 +21,7 @@ export default async function IntegracoesPage({
     supabase
       .from("integration_settings")
       .select(
-        "stripe_secret_hint, stripe_webhook_set, stripe_account_label, app_url, anthropic_key_hint, gemini_key_hint, ai_provider, resend_key_hint, resend_from_email, resend_from_name, whatsapp_token_hint, whatsapp_phone_number_id, whatsapp_business_account_id, whatsapp_verified_name, paybyrd_key_hint, paybyrd_webhook_id, toconline_client_hint, toconline_oauth_url, toconline_api_url, toconline_redirect_url, toconline_settings, invoicing_provider, moloni_client_id, moloni_company_id, moloni_company_name, moloni_connected_at, moloni_settings",
+        "stripe_secret_hint, stripe_webhook_set, stripe_account_label, app_url, anthropic_key_hint, gemini_key_hint, ai_provider, resend_key_hint, resend_from_email, resend_from_name, whatsapp_token_hint, whatsapp_phone_number_id, whatsapp_business_account_id, whatsapp_verified_name, paybyrd_key_hint, paybyrd_webhook_id, toconline_client_hint, toconline_oauth_url, toconline_api_url, toconline_redirect_url, toconline_settings, invoicing_provider, moloni_client_id, moloni_company_id, moloni_company_name, moloni_connected_at, moloni_settings, invoicexpress_key_hint, invoicexpress_settings",
       )
       .eq("id", true)
       .maybeSingle(),
@@ -46,6 +47,9 @@ export default async function IntegracoesPage({
               ),
               moloni_settings: normalizeMoloniSettings(
                 settings.moloni_settings,
+              ),
+              invoicexpress_settings: normalizeIxSettings(
+                settings.invoicexpress_settings,
               ),
             }
           : null

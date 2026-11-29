@@ -11,21 +11,19 @@ import { setInvoicingProvider } from "./actions";
 // Escolha do software de faturação: dá para ligar os dois, mas as novas
 // faturas saem só do que estiver ativo (as notas de crédito saem sempre do
 // software onde a fatura foi emitida).
+const PROVIDERS = ["toconline", "moloni", "invoicexpress"] as const;
+
 export function InvoicingProviderPicker({
   active,
-  tocConnected,
-  moloniConnected,
+  connected,
   initial,
-  toc,
-  moloni,
+  cards,
   recent,
 }: {
   active: InvoicingProviderKey | null;
-  tocConnected: boolean;
-  moloniConnected: boolean;
+  connected: Record<InvoicingProviderKey, boolean>;
   initial: InvoicingProviderKey | null;
-  toc: React.ReactNode;
-  moloni: React.ReactNode;
+  cards: Record<InvoicingProviderKey, React.ReactNode>;
   recent: React.ReactNode;
 }) {
   const [view, setView] = useState<InvoicingProviderKey>(
@@ -33,7 +31,6 @@ export function InvoicingProviderPicker({
   );
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const connected = { toconline: tocConnected, moloni: moloniConnected };
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
@@ -41,12 +38,13 @@ export function InvoicingProviderPicker({
         <div>
           <p className="text-body font-bold text-ink">Software de faturação</p>
           <p className="text-[12px] text-ink-subdued">
-            Liga a TOC Online ou o Moloni. As faturas das reservas saem do
-            software <b>ativo</b>; podes trocar a qualquer momento.
+            Liga a TOC Online, o Moloni ou a InvoiceXpress. As faturas das
+            reservas saem do software <b>ativo</b>; podes trocar a qualquer
+            momento.
           </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(["toconline", "moloni"] as const).map((key) => (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {PROVIDERS.map((key) => (
             <button
               key={key}
               type="button"
@@ -102,7 +100,7 @@ export function InvoicingProviderPicker({
         {error && <p className="text-body text-error">{error}</p>}
       </div>
 
-      {view === "toconline" ? toc : moloni}
+      {cards[view]}
       {recent}
     </div>
   );
