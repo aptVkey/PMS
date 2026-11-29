@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 // Espaços (incluindo os finos do pt-PT) só contam se vierem antes de outro
 // algarismo — "733 noites" mantém o espaço antes de "noites".
 const NUMBER = /-?\d(?:\d|[\s\u00a0\u202f](?=\d))*(?:,\d+)?/;
-const DURATION = 900;
+const DURATION = 1400;
 
 type Parsed = {
   prefix: string;
@@ -45,7 +45,8 @@ function render(parsed: Parsed, value: number): string {
   return `${parsed.prefix}${number}${parsed.suffix}`;
 }
 
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
+// Abrandamento suave no fim (sem arranque brusco).
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export function AnimatedValue({ value }: { value: string }) {
   const [display, setDisplay] = useState(value);
