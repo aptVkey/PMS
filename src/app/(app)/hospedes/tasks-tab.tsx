@@ -1,17 +1,37 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Check, Plus, Trash2 } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  MessageCircle,
+  Plus,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import type { Guest } from "@/lib/guests";
 import type { CrmTask } from "@/lib/crm";
 import { formatDateLabel } from "@/lib/date-utils";
+import {
+  SUGGESTION_LABELS,
+  type SuggestionKind,
+  type TaskSuggestion,
+} from "@/lib/crm-suggestions";
 import type { StaffOption } from "./hospedes-client";
 import { deleteTask, saveTask, setTaskDone } from "./crm-actions";
 import { inputClasses, labelClasses, primaryButton } from "./crm-ui";
 
 type Scope = "minhas" | "todas";
 
+const KIND_STYLES: Record<SuggestionKind, string> = {
+  checkin: "bg-highlight/15 text-highlight-ink",
+  contact: "bg-error/15 text-error",
+  welcome: "bg-aurora/15 text-aurora",
+  review: "bg-success/15 text-success",
+};
+
 export function TasksTab({
+  suggestions,
   tasks,
   guests,
   staff,
@@ -19,6 +39,7 @@ export function TasksTab({
   today,
   onOpenGuest,
 }: {
+  suggestions: TaskSuggestion[];
   tasks: CrmTask[];
   guests: Guest[];
   staff: StaffOption[];
@@ -102,6 +123,8 @@ export function TasksTab({
 
   return (
     <div className="flex flex-col gap-6">
+      <SuggestionsPanel suggestions={suggestions} onOpenGuest={onOpenGuest} />
+
       <section className="flex flex-col gap-3 rounded-lg border border-border bg-canvas p-5 shadow-card">
         <label htmlFor="task-title" className={labelClasses}>
           Nova tarefa
@@ -274,5 +297,137 @@ export function TasksTab({
         ))
       )}
     </div>
+  );
+}
+
+// Sugestões automáticas a partir das reservas (chegadas, saídas, clientes
+// que regressam). "Criar tarefa" guarda-a na lista; "Feito" regista-a já
+// concluída — em ambos os casos a sugestão desaparece.
+function SuggestionsPanel({
+  suggestions,
+  onOpenGuest,
+}: {
+  suggestions: TaskSuggestion[];
+  onOpenGuest: (guestId: string) => void;
+}) {
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [, startTransition] = useTransition();
+  const visible = showAll ? suggestions : suggestions.slice(0, 8);
+
+  function act(s: TaskSuggestion, markDone: boolean) {
+    setError(null);
+    setBusyKey(s.key);
+    startTransition(async () => {
+      const result = await saveTask({
+        title: s.title,
+        dueDate: s.dueDate,
+        guestId: s.guestId,
+        done: markDone,
+      });
+      if ("error" in result) setError(result.error);
+      setBusyKey(null);
+    });
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-border bg-canvas p-5 shadow-card">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-ink">
+          <Sparkles className="h-4 w-4 text-aurora" strokeWidth={2} />
+          Sugestões para hoje
+          {suggestions.length > 0 && (
+            <span className="rounded-pill bg-aurora/15 px-2 py-0.5 text-[12px] text-aurora">
+              {suggestions.length}
+            </span>
+          )}
+        </h2>
+        <p className="text-[12px] text-ink-subdued">
+          Geradas a partir das reservas: chegadas sem check-in online, clientes
+          que regressam, contactos em falta e saídas recentes.
+        </p>
+      </div>
+
+      {suggestions.length === 0 ? (
+        <p className="rounded-md border border-dashed border-border p-6 text-center text-body text-ink-subdued">
+          Está tudo em dia — sem sugestões neste momento.
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-border">
+          {visible.map((s) => (
+            <li
+              key={s.key}
+              className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 md:flex-row md:items-center"
+            >
+              <span
+                className={`w-fit shrink-0 rounded-pill px-2.5 py-0.5 text-[11px] font-semibold md:w-32 md:text-center ${KIND_STYLES[s.kind]}`}
+              >
+                {SUGGESTION_LABELS[s.kind]}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-body font-semibold text-ink">
+                  <button
+                    type="button"
+                    onClick={() => onOpenGuest(s.guestId)}
+                    className="hover:text-action hover:underline"
+                  >
+                    {s.guestName}
+                  </button>
+                  <span className="font-normal text-ink-subdued">
+                    {" "}
+                    · {s.title.split(" · ")[0]}
+                  </span>
+                </p>
+                <p className="text-[12px] text-ink-subdued">{s.detail}</p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {s.whatsappUrl && (
+                  <a
+                    href={s.whatsappUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex min-h-9 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] font-semibold text-success hover:border-success"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    WhatsApp
+                  </a>
+                )}
+                <button
+                  type="button"
+                  disabled={busyKey === s.key}
+                  onClick={() => act(s, false)}
+                  title="Guardar como tarefa por fazer"
+                  className="flex min-h-9 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] font-semibold text-ink hover:bg-surface-1 disabled:opacity-60"
+                >
+                  <Plus className="h-4 w-4" />
+                  Criar tarefa
+                </button>
+                <button
+                  type="button"
+                  disabled={busyKey === s.key}
+                  onClick={() => act(s, true)}
+                  title="Já está tratado: regista como feito"
+                  className="flex min-h-9 items-center gap-1.5 rounded-md bg-action px-3 text-[13px] font-semibold text-on-primary hover:bg-action-hover disabled:opacity-60"
+                >
+                  <CheckCheck className="h-4 w-4" />
+                  Feito
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {suggestions.length > 8 && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="self-start text-[13px] font-semibold text-action hover:underline"
+        >
+          {showAll ? "Mostrar menos" : `Ver todas (${suggestions.length})`}
+        </button>
+      )}
+      {error && <p className="text-body text-error">{error}</p>}
+    </section>
   );
 }

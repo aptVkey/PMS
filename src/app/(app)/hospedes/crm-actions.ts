@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/permissions";
+import { CUSTOMER_SEGMENTS } from "@/lib/crm-metrics";
 import {
   INTERACTION_TYPES,
   LEAD_SOURCES,
@@ -221,6 +222,8 @@ const TaskSchema = z.object({
   guestId: id.nullable().optional(),
   leadId: id.nullable().optional(),
   assignedTo: id.nullable().optional(),
+  // Criar já como feita (ex.: sugestão tratada na hora, fica no histórico).
+  done: z.boolean().optional(),
 });
 
 export async function saveTask(
@@ -241,6 +244,7 @@ export async function saveTask(
     guestId,
     leadId,
     assignedTo,
+    done: isDone,
   } = parsed.data;
   const payload = {
     title,
@@ -248,6 +252,9 @@ export async function saveTask(
     guest_id: guestId ?? null,
     lead_id: leadId ?? null,
     assigned_to: assignedTo ?? null,
+    ...(isDone !== undefined
+      ? { done: isDone, done_at: isDone ? new Date().toISOString() : null }
+      : {}),
   };
 
   const supabase = await createClient();
@@ -417,6 +424,10 @@ const SegmentFilterSchema = z.object({
   inactiveDays: z.number().int().min(1).max(5000).optional(),
   hasUpcoming: z.boolean().optional(),
   hasEmail: z.boolean().optional(),
+  hasPhone: z.boolean().optional(),
+  property: z.string().max(120).optional(),
+  channel: z.string().max(80).optional(),
+  customerSegment: z.enum(CUSTOMER_SEGMENTS).optional(),
 });
 
 export async function saveSegment(

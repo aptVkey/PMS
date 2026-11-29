@@ -23,6 +23,7 @@ import {
   buildOverview,
   type CustomerSegment,
 } from "@/lib/crm-metrics";
+import { buildTaskSuggestions } from "@/lib/crm-suggestions";
 import { CrmOverview } from "./crm-overview";
 import type { GuestBooking } from "./page";
 import { GuestsTab } from "./guests-tab";
@@ -176,6 +177,26 @@ export function HospedesClient({
     return map;
   }, [guests, manualTagIdsByGuest, ruleIdsByGuest]);
 
+  // Origem do site (para os links de check-in nas mensagens sugeridas).
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    const id = window.setTimeout(() => setOrigin(window.location.origin), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const suggestions = useMemo(
+    () =>
+      buildTaskSuggestions({
+        bookings,
+        guests,
+        profiles,
+        existingTaskTitles: new Set(tasks.map((t) => t.title)),
+        today,
+        origin,
+      }),
+    [bookings, guests, profiles, tasks, today, origin],
+  );
+
   const overdueTasks = tasks.filter(
     (t) => !t.done && t.due_date && t.due_date <= today,
   ).length;
@@ -190,17 +211,43 @@ export function HospedesClient({
     label: string;
     icon: typeof Users;
     badge?: number;
+    // Contador neutro (ex.: sugestões), mostrado quando não há alertas.
+    hint?: number;
+    about: string;
   }[] = [
-    { key: "hospedes", label: "Clientes", icon: Users },
-    { key: "segmentos", label: "Segmentos", icon: Filter },
+    {
+      key: "hospedes",
+      label: "Clientes",
+      icon: Users,
+      about:
+        "Todos os hóspedes com o valor de cada um: LTV (total gasto), AOV (valor médio por reserva), frequência e alojamentos onde ficou. Abre um cliente para ver a ficha, notas e histórico.",
+    },
+    {
+      key: "segmentos",
+      label: "Segmentos",
+      icon: Filter,
+      about:
+        "Grupos de clientes por critérios (tipo de cliente, alojamento, canal, nacionalidade…) que se atualizam sozinhos. Servem para exportar, criar listas de email e campanhas. Aqui também defines as etiquetas automáticas, como «Valor acima da média».",
+    },
     {
       key: "tarefas",
       label: "Tarefas",
       icon: CheckSquare,
       badge: overdueTasks,
+      hint: suggestions.length,
+      about:
+        "O que há a fazer com cada hóspede. O sistema sugere tarefas a partir das reservas (check-in online por fazer, clientes que regressam, avaliações a pedir); também podes criar as tuas e atribuí-las à equipa.",
     },
-    { key: "leads", label: "Leads", icon: Inbox, badge: newLeads },
+    {
+      key: "leads",
+      label: "Leads",
+      icon: Inbox,
+      badge: newLeads,
+      about:
+        "Potenciais clientes que ainda não reservaram — pedidos do formulário de contacto do website ou contactos que adicionas à mão. Arrasta-os pelas fases até reservarem e converte-os em hóspedes.",
+    },
   ];
+  const activeTab = TABS.find((t) => t.key === tab);
 
   return (
     <div className="flex flex-col gap-6">
@@ -221,7 +268,7 @@ export function HospedesClient({
       )}
 
       <div className="flex flex-wrap rounded-md border border-border bg-canvas p-0.5 sm:w-fit">
-        {TABS.map(({ key, label, icon: Icon, badge }) => (
+        {TABS.map(({ key, label, icon: Icon, badge, hint }) => (
           <button
             key={key}
             type="button"
@@ -238,10 +285,20 @@ export function HospedesClient({
               <span className="rounded-pill bg-error px-1.5 py-0.5 text-[11px] font-bold leading-none text-on-primary">
                 {badge}
               </span>
+            ) : hint ? (
+              <span className="rounded-pill bg-aurora/20 px-1.5 py-0.5 text-[11px] font-bold leading-none text-aurora">
+                {hint}
+              </span>
             ) : null}
           </button>
         ))}
       </div>
+
+      {activeTab && (
+        <p className="-mt-3 max-w-4xl text-[13px] leading-relaxed text-ink-muted">
+          {activeTab.about}
+        </p>
+      )}
 
       {tab === "hospedes" && (
         <GuestsTab
@@ -257,6 +314,7 @@ export function HospedesClient({
       {tab === "segmentos" && (
         <SegmentsTab
           guests={guests}
+          profiles={profiles}
           statsByGuest={statsByGuest}
           tags={allTags}
           manualTags={tags}
@@ -271,6 +329,7 @@ export function HospedesClient({
       )}
       {tab === "tarefas" && (
         <TasksTab
+          suggestions={suggestions}
           tasks={tasks}
           guests={guests}
           staff={staff}

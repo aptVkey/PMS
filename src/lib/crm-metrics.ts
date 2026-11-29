@@ -147,12 +147,12 @@ function completeness(guest: MetricsGuest): CustomerProfile["completeness"] {
   };
 }
 
-function segmentFor(
+export function customerSegmentFor(
   stays: number,
-  nextStay: string | null,
+  hasCurrentOrNext: boolean,
   daysSinceLast: number | null,
 ): CustomerSegment {
-  if (nextStay) return "reserva_ativa";
+  if (hasCurrentOrNext) return "reserva_ativa";
   if (stays === 0 || daysSinceLast === null) return "sem_estadias";
   if (stays >= 2) return daysSinceLast <= 548 ? "leal" : "em_risco";
   if (daysSinceLast <= 183) return "novo";
@@ -253,7 +253,7 @@ export function buildCustomerProfiles(
       ),
       channels,
       directBookings,
-      segment: segmentFor(count, nextStay, daysSinceLastStay),
+      segment: customerSegmentFor(count, !!nextStay, daysSinceLastStay),
       vip: false,
       completeness: completeness(guest),
       emailKind: emailKind(guest.email),

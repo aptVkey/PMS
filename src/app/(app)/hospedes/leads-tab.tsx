@@ -20,6 +20,7 @@ import {
   type LeadSource,
   type LeadStatus,
 } from "@/lib/crm";
+import { formatPercent } from "@/lib/format";
 import type { StaffOption } from "./hospedes-client";
 import {
   convertLeadToGuest,
@@ -40,6 +41,45 @@ function ageLabel(iso: string): string {
   if (days <= 0) return "hoje";
   if (days === 1) return "ontem";
   return `há ${days} dias`;
+}
+
+// Indicadores do funil (fora do render: dependem da hora atual).
+function leadKpis(leads: CrmLead[]) {
+  const open = leads.filter((l) =>
+    ["novo", "contactado", "proposta"].includes(l.status),
+  ).length;
+  const twoDaysAgo = Date.now() - 2 * 86_400_000;
+  const waiting = leads.filter(
+    (l) => l.status === "novo" && new Date(l.created_at).getTime() < twoDaysAgo,
+  ).length;
+  const won = leads.filter((l) => l.status === "reservou").length;
+  const lost = leads.filter((l) => l.status === "perdido").length;
+  const monthStart = new Date();
+  monthStart.setDate(1);
+  monthStart.setHours(0, 0, 0, 0);
+  const thisMonth = leads.filter(
+    (l) => new Date(l.created_at) >= monthStart,
+  ).length;
+  return [
+    {
+      label: "Em aberto",
+      value: String(open),
+      hint: "Novo, contactado ou com proposta",
+    },
+    {
+      label: "Sem resposta",
+      value: String(waiting),
+      hint: "Novos há mais de 2 dias",
+      alert: waiting > 0,
+    },
+    {
+      label: "Conversão",
+      value:
+        won + lost > 0 ? formatPercent((won / (won + lost)) * 100, 0) : "—",
+      hint: `${won} reservaram · ${lost} perdidos`,
+    },
+    { label: "Este mês", value: String(thisMonth), hint: "Leads recebidos" },
+  ];
 }
 
 const COLUMN_MIN_WIDTH = 260;
@@ -78,8 +118,29 @@ export function LeadsTab({
     });
   }
 
+  const KPIS = leadKpis(optimisticLeads);
+
   return (
     <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {KPIS.map((k) => (
+          <div
+            key={k.label}
+            className="rounded-lg border border-border bg-canvas px-4 py-3 shadow-card"
+          >
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-subdued">
+              {k.label}
+            </p>
+            <p
+              className={`mt-1 font-mono text-[22px] font-semibold ${k.alert ? "text-error" : "text-ink"}`}
+            >
+              {k.value}
+            </p>
+            <p className="text-[11px] text-ink-subdued">{k.hint}</p>
+          </div>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-body text-ink-muted">
           Arrasta os cartões entre colunas para mudar o estado. As mensagens do

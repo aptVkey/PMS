@@ -1,5 +1,11 @@
 import { diffDaysISO } from "@/lib/date-utils";
 import type { Guest } from "@/lib/guests";
+import {
+  CUSTOMER_SEGMENT_LABELS,
+  customerSegmentFor,
+  emailKind,
+  type CustomerSegment,
+} from "@/lib/crm-metrics";
 
 // ---------- Etiquetas ----------
 
@@ -147,6 +153,7 @@ export type StatBooking = {
   status: string;
   total_amount: number;
   channel: string | null;
+  room?: { name: string; property: { name: string } | null } | null;
 };
 
 export type GuestStats = {
@@ -159,6 +166,10 @@ export type GuestStats = {
   // Próximo check-in a partir de hoje.
   nextStay: string | null;
   channels: Record<string, number>;
+  // Alojamentos onde já ficou (ou vai ficar).
+  properties: string[];
+  // Tem uma estadia a decorrer ou marcada.
+  hasCurrentOrNext: boolean;
 };
 
 export const EMPTY_STATS: GuestStats = {
@@ -169,6 +180,8 @@ export const EMPTY_STATS: GuestStats = {
   lastStay: null,
   nextStay: null,
   channels: {},
+  properties: [],
+  hasCurrentOrNext: false,
 };
 
 // Reservas canceladas não contam como estadias.
@@ -185,8 +198,13 @@ export function computeGuestStats(
   let firstStay: string | null = null;
   let lastStay: string | null = null;
   let nextStay: string | null = null;
+  let hasCurrentOrNext = false;
+  const properties = new Set<string>();
 
   for (const b of active) {
+    const property = b.room?.property?.name ?? b.room?.name;
+    if (property) properties.add(property);
+    if (b.check_out > today) hasCurrentOrNext = true;
     nights += Math.max(0, diffDaysISO(b.check_in, b.check_out));
     value += b.total_amount;
     const channel = b.channel || "Sem canal";
@@ -208,6 +226,8 @@ export function computeGuestStats(
     lastStay,
     nextStay,
     channels,
+    properties: Array.from(properties),
+    hasCurrentOrNext,
   };
 }
 
@@ -229,8 +249,28 @@ export type SegmentFilter = {
   // Sem estadia há pelo menos N dias (inclui quem nunca ficou? não).
   inactiveDays?: number;
   hasUpcoming?: boolean;
+  // E-mail pessoal (os reencaminhados pela Booking/Airbnb não contam).
   hasEmail?: boolean;
+  hasPhone?: boolean;
+  // Ficou (ou vai ficar) neste alojamento.
+  property?: string;
+  // Reservou por este canal pelo menos uma vez.
+  channel?: string;
+  // Tipo de cliente (ver CUSTOMER_SEGMENT_LABELS).
+  customerSegment?: CustomerSegment;
 };
+
+// Tipo de cliente a partir das estatísticas (mesma regra da lista de clientes).
+export function customerSegmentOf(
+  stats: GuestStats,
+  today: string,
+): CustomerSegment {
+  return customerSegmentFor(
+    stats.stays,
+    stats.hasCurrentOrNext,
+    stats.lastStay ? Math.max(0, diffDaysISO(stats.lastStay, today)) : null,
+  );
+}
 
 export type CrmSegment = {
   id: string;
@@ -240,7 +280,7 @@ export type CrmSegment = {
 };
 
 export function matchesSegment(
-  guest: Pick<Guest, "nationality" | "email">,
+  guest: Pick<Guest, "nationality" | "email" | "phone">,
   stats: GuestStats,
   tagIds: string[],
   filter: SegmentFilter,
@@ -255,7 +295,18 @@ export function matchesSegment(
   if (filter.minStays && stats.stays < filter.minStays) return false;
   if (filter.minValue && stats.value < filter.minValue) return false;
   if (filter.hasUpcoming && !stats.nextStay) return false;
-  if (filter.hasEmail && !guest.email) return false;
+  if (filter.hasEmail && emailKind(guest.email) !== "real") return false;
+  if (filter.hasPhone && !guest.phone?.trim()) return false;
+  if (filter.property && !stats.properties.includes(filter.property)) {
+    return false;
+  }
+  if (filter.channel && !stats.channels[filter.channel]) return false;
+  if (
+    filter.customerSegment &&
+    customerSegmentOf(stats, today) !== filter.customerSegment
+  ) {
+    return false;
+  }
   if (filter.inactiveDays) {
     if (!stats.lastStay) return false;
     if (diffDaysISO(stats.lastStay, today) < filter.inactiveDays) return false;
@@ -274,6 +325,11 @@ export function describeSegment(
       .filter(Boolean);
     parts.push(`Etiqueta: ${names.join(" ou ")}`);
   }
+  if (filter.customerSegment) {
+    parts.push(`Cliente: ${CUSTOMER_SEGMENT_LABELS[filter.customerSegment]}`);
+  }
+  if (filter.property) parts.push(`Alojamento: ${filter.property}`);
+  if (filter.channel) parts.push(`Canal: ${filter.channel}`);
   if (filter.nationality) parts.push(`Nacionalidade: ${filter.nationality}`);
   if (filter.minStays) parts.push(`${filter.minStays}+ estadias`);
   if (filter.minValue) parts.push(`${filter.minValue}+ € em reservas`);
@@ -281,7 +337,8 @@ export function describeSegment(
     parts.push(`Sem estadia há ${filter.inactiveDays}+ dias`);
   }
   if (filter.hasUpcoming) parts.push("Com reserva futura");
-  if (filter.hasEmail) parts.push("Com email");
+  if (filter.hasEmail) parts.push("Com e-mail pessoal");
+  if (filter.hasPhone) parts.push("Com telefone");
   return parts;
 }
 
@@ -444,7 +501,7 @@ export function describeRule(
 // usada também pelo motor de emails ao enviar — por isso as listas ligadas a
 // segmentos e as etiquetas por regra acompanham sempre as reservas atuais.
 export function segmentGuestIds(input: {
-  guests: Pick<Guest, "id" | "nationality" | "email">[];
+  guests: Pick<Guest, "id" | "nationality" | "email" | "phone">[];
   bookings: StatBooking[];
   manualTags: { guest_id: string; tag_id: string }[];
   rules: CrmTagRule[];

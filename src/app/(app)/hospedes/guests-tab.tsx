@@ -71,7 +71,11 @@ function sortValue(
 
 // Exporta a lista (já filtrada) para CSV — separador ";" e BOM para o Excel
 // em português abrir com acentos e colunas certas.
-function exportCsv(guests: Guest[], profiles: Map<string, CustomerProfile>) {
+export function exportCsv(
+  guests: Guest[],
+  profiles: Map<string, CustomerProfile>,
+  fileName = "clientes",
+) {
   const money = (v: number) => v.toFixed(2).replace(".", ",");
   const header = [
     "Nome",
@@ -123,7 +127,7 @@ function exportCsv(guests: Guest[], profiles: Map<string, CustomerProfile>) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `clientes-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `${fileName}-${new Date().toISOString().slice(0, 10)}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }

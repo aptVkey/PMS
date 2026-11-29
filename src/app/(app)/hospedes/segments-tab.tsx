@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { ListPlus, Plus, Save, Trash2, Users } from "lucide-react";
+import { Download, ListPlus, Plus, Save, Trash2, Users } from "lucide-react";
 import type { Guest } from "@/lib/guests";
 import {
   EMPTY_STATS,
@@ -24,7 +24,14 @@ import {
   deleteTag,
   saveSegment,
 } from "./crm-actions";
+import {
+  CUSTOMER_SEGMENTS,
+  CUSTOMER_SEGMENT_LABELS,
+  emailKind,
+  type CustomerProfile,
+} from "@/lib/crm-metrics";
 import { TagRulesManager } from "./tag-rules-manager";
+import { exportCsv } from "./guests-tab";
 import {
   TagChip,
   inputClasses,
@@ -33,14 +40,21 @@ import {
   secondaryButton,
 } from "./crm-ui";
 
+// Pontos de partida para os segmentos mais úteis num alojamento local.
 const PRESETS: { label: string; filter: SegmentFilter }[] = [
+  {
+    label: "A reconquistar (com telefone)",
+    filter: { customerSegment: "a_reconquistar", hasPhone: true },
+  },
   { label: "Recorrentes (2+ estadias)", filter: { minStays: 2 } },
-  { label: "Sem estadia há 12 meses", filter: { inactiveDays: 365 } },
   { label: "Com reserva futura", filter: { hasUpcoming: true } },
+  { label: "Reservaram direto", filter: { channel: "Direto" } },
+  { label: "Sem estadia há 12 meses", filter: { inactiveDays: 365 } },
 ];
 
 export function SegmentsTab({
   guests,
+  profiles,
   statsByGuest,
   tags,
   manualTags,
@@ -53,6 +67,7 @@ export function SegmentsTab({
   onOpenGuest,
 }: {
   guests: Guest[];
+  profiles: Map<string, CustomerProfile>;
   statsByGuest: Map<string, GuestStats>;
   // Todas as etiquetas (manuais + automáticas), para filtros e segmentos.
   tags: CrmTag[];
@@ -74,6 +89,21 @@ export function SegmentsTab({
       ).sort((a, b) => a.localeCompare(b)),
     [guests],
   );
+
+  // Alojamentos e canais que aparecem nas reservas, para os filtros.
+  const { properties, channels } = useMemo(() => {
+    const props = new Set<string>();
+    const chans = new Set<string>();
+    for (const stats of statsByGuest.values()) {
+      stats.properties.forEach((p) => props.add(p));
+      Object.keys(stats.channels).forEach((c) => {
+        if (c !== "Sem canal") chans.add(c);
+      });
+    }
+    const sort = (set: Set<string>) =>
+      Array.from(set).sort((a, b) => a.localeCompare(b));
+    return { properties: sort(props), channels: sort(chans) };
+  }, [statsByGuest]);
 
   const membersOf = useMemo(
     () => (filter: SegmentFilter) =>
@@ -104,6 +134,8 @@ export function SegmentsTab({
         <SegmentBuilder
           tags={tags}
           nationalities={nationalities}
+          properties={properties}
+          channels={channels}
           membersOf={membersOf}
         />
 
@@ -122,6 +154,7 @@ export function SegmentsTab({
                 segment={segment}
                 tags={tags}
                 members={membersOf(segment.filter)}
+                profiles={profiles}
                 hasList={segmentsWithList.includes(segment.id)}
                 onOpenGuest={onOpenGuest}
               />
@@ -147,10 +180,14 @@ export function SegmentsTab({
 function SegmentBuilder({
   tags,
   nationalities,
+  properties,
+  channels,
   membersOf,
 }: {
   tags: CrmTag[];
   nationalities: string[];
+  properties: string[];
+  channels: string[];
   membersOf: (filter: SegmentFilter) => Guest[];
 }) {
   const [name, setName] = useState("");
@@ -158,7 +195,10 @@ function SegmentBuilder({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const count = membersOf(filter).length;
+  const members = membersOf(filter);
+  const count = members.length;
+  const withPhone = members.filter((m) => m.phone?.trim()).length;
+  const withEmail = members.filter((m) => emailKind(m.email) === "real").length;
   const hasCriteria = Object.values(filter).some(
     (v) =>
       v !== undefined && v !== false && !(Array.isArray(v) && v.length === 0),
@@ -221,7 +261,67 @@ function SegmentBuilder({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="seg-type" className={labelClasses}>
+            Tipo de cliente
+          </label>
+          <select
+            id="seg-type"
+            value={filter.customerSegment ?? ""}
+            onChange={(e) =>
+              patch({
+                customerSegment:
+                  (e.target.value as SegmentFilter["customerSegment"]) ||
+                  undefined,
+              })
+            }
+            className={inputClasses}
+          >
+            <option value="">Qualquer</option>
+            {CUSTOMER_SEGMENTS.map((s) => (
+              <option key={s} value={s}>
+                {CUSTOMER_SEGMENT_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="seg-property" className={labelClasses}>
+            Ficou no alojamento
+          </label>
+          <select
+            id="seg-property"
+            value={filter.property ?? ""}
+            onChange={(e) => patch({ property: e.target.value || undefined })}
+            className={inputClasses}
+          >
+            <option value="">Qualquer</option>
+            {properties.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="seg-channel" className={labelClasses}>
+            Reservou por
+          </label>
+          <select
+            id="seg-channel"
+            value={filter.channel ?? ""}
+            onChange={(e) => patch({ channel: e.target.value || undefined })}
+            className={inputClasses}
+          >
+            <option value="">Qualquer canal</option>
+            {channels.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="seg-nat" className={labelClasses}>
             Nacionalidade
@@ -314,7 +414,16 @@ function SegmentBuilder({
             onChange={(e) => patch({ hasEmail: e.target.checked })}
             className="h-4 w-4 accent-[var(--color-action)]"
           />
-          Só com email
+          Só com e-mail pessoal
+        </label>
+        <label className="flex items-center gap-2 text-body text-ink">
+          <input
+            type="checkbox"
+            checked={filter.hasPhone ?? false}
+            onChange={(e) => patch({ hasPhone: e.target.checked })}
+            className="h-4 w-4 accent-[var(--color-action)]"
+          />
+          Só com telefone
         </label>
       </div>
 
@@ -343,8 +452,8 @@ function SegmentBuilder({
       <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
         <p className="flex items-center gap-2 text-body text-ink-muted">
           <Users className="h-4 w-4" strokeWidth={2} />
-          <strong className="text-ink">{count}</strong> hóspede(s) neste
-          segmento
+          <strong className="text-ink">{count}</strong> hóspede(s) · {withPhone}{" "}
+          com telefone · {withEmail} com e-mail pessoal
         </p>
         <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
           <input
@@ -378,12 +487,14 @@ function SegmentCard({
   segment,
   tags,
   members,
+  profiles,
   hasList,
   onOpenGuest,
 }: {
   segment: CrmSegment;
   tags: CrmTag[];
   members: Guest[];
+  profiles: Map<string, CustomerProfile>;
   hasList: boolean;
   onOpenGuest: (guestId: string) => void;
 }) {
@@ -393,7 +504,8 @@ function SegmentCard({
   );
   const [isPending, startTransition] = useTransition();
   const criteria = describeSegment(segment.filter, tags);
-  const withEmail = members.filter((m) => m.email).length;
+  const withEmail = members.filter((m) => emailKind(m.email) === "real").length;
+  const withPhone = members.filter((m) => m.phone?.trim()).length;
 
   function createList() {
     setMessage(null);
@@ -416,7 +528,8 @@ function SegmentCard({
         <div className="min-w-0">
           <h3 className="text-body font-bold text-ink">{segment.name}</h3>
           <p className="text-[12px] text-ink-subdued">
-            {members.length} hóspede(s) · {withEmail} com email
+            {members.length} hóspede(s) · {withPhone} com telefone · {withEmail}{" "}
+            com e-mail pessoal
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -426,6 +539,25 @@ function SegmentCard({
             className={`${secondaryButton} min-h-9`}
           >
             {expanded ? "Esconder" : "Ver hóspedes"}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              exportCsv(
+                members,
+                profiles,
+                `segmento-${segment.name
+                  .toLowerCase()
+                  .normalize("NFD")
+                  .replace(/[^a-z0-9]+/g, "-")}`,
+              )
+            }
+            disabled={members.length === 0}
+            title="Exportar os hóspedes deste segmento para Excel (CSV)"
+            className={`${secondaryButton} min-h-9`}
+          >
+            <Download className="h-4 w-4" strokeWidth={2} />
+            CSV
           </button>
           <button
             type="button"

@@ -142,8 +142,9 @@ async function loadSegmentGuestIds(
       id: string;
       nationality: string | null;
       email: string | null;
+      phone: string | null;
     }>((a, b) =>
-      admin.from("guests").select("id, nationality, email").range(a, b),
+      admin.from("guests").select("id, nationality, email, phone").range(a, b),
     ),
     fetchAllRows<{
       guest_id: string;
@@ -152,11 +153,26 @@ async function loadSegmentGuestIds(
       status: string;
       total_amount: number;
       channel: string | null;
+      room: { name: string; property: { name: string } | null } | null;
     }>((a, b) =>
       admin
         .from("bookings")
-        .select("guest_id, check_in, check_out, status, total_amount, channel")
-        .range(a, b),
+        .select(
+          "guest_id, check_in, check_out, status, total_amount, channel, room:rooms(name, property:properties(name))",
+        )
+        .range(a, b)
+        .overrideTypes<
+          {
+            guest_id: string;
+            check_in: string;
+            check_out: string;
+            status: string;
+            total_amount: number;
+            channel: string | null;
+            room: { name: string; property: { name: string } | null } | null;
+          }[],
+          { merge: false }
+        >(),
     ),
     fetchAllRows<{ guest_id: string; tag_id: string }>((a, b) =>
       admin.from("crm_guest_tags").select("guest_id, tag_id").range(a, b),
