@@ -10,6 +10,7 @@ import {
   Package,
   Wallet,
   Mail,
+  Globe,
   type LucideIcon,
 } from "lucide-react";
 
@@ -99,6 +100,11 @@ export const navSections: NavSection[] = [
         href: "/email-marketing",
         icon: Mail,
         permissionKeys: ["marketing"],
+      },
+      {
+        label: "Website",
+        href: "/website",
+        icon: Globe,
       },
     ],
   },
