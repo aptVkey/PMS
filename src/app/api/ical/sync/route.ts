@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { recordAutomationRun } from "@/lib/automation-log";
 import { readIntegrationSecret } from "@/lib/integrations";
 import { syncAllIcalFeeds } from "@/lib/ical-sync";
 
@@ -28,5 +29,33 @@ export async function POST(request: NextRequest) {
   }
 
   const results = await syncAllIcalFeeds();
+
+  // Histórico do separador Automação.
+  let created = 0;
+  let updated = 0;
+  let cancelled = 0;
+  let failed = 0;
+  for (const { result } of results) {
+    if (result.success) {
+      created += result.created;
+      updated += result.updated;
+      cancelled += result.cancelled;
+    } else {
+      failed += 1;
+    }
+  }
+  const parts = [
+    created && `${created} nova(s)`,
+    updated && `${updated} atualizada(s)`,
+    cancelled && `${cancelled} cancelada(s)`,
+    failed && `${failed} canal(is) com erro`,
+  ].filter(Boolean);
+  await recordAutomationRun("ical_sync", {
+    status: failed > 0 ? "erro" : "ok",
+    affected: created + updated + cancelled,
+    summary: parts.join(" · ") || "Sem alterações",
+    details: results,
+  });
+
   return NextResponse.json({ ranAt: new Date().toISOString(), results });
 }

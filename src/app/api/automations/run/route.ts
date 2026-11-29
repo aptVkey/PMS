@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { recordAutomationRun } from "@/lib/automation-log";
 import { readIntegrationSecret } from "@/lib/integrations";
 import { runAutomations } from "@/lib/automations";
 
@@ -24,5 +25,19 @@ export async function POST(request: NextRequest) {
   }
 
   const summary = await runAutomations();
+
+  // Histórico do separador Automação.
+  const sent = summary.steps.reduce((total, step) => total + step.sent, 0);
+  const failed = summary.steps.reduce((total, step) => total + step.failed, 0);
+  await recordAutomationRun("email_flows", {
+    status: failed > 0 ? "erro" : "ok",
+    affected: sent,
+    summary:
+      [sent && `${sent} email(s) enviado(s)`, failed && `${failed} falhado(s)`]
+        .filter(Boolean)
+        .join(" · ") || "Sem envios",
+    details: summary.steps.filter((step) => step.sent || step.failed),
+  });
+
   return NextResponse.json(summary);
 }
