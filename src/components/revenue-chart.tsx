@@ -259,7 +259,7 @@ export function RevenueChart({
                     />
                   )}
                   <div
-                    className="pointer-events-none absolute top-0 z-10 min-w-[170px] rounded-md border border-border bg-surface-1/95 px-3 py-2 shadow-popover backdrop-blur"
+                    className="pointer-events-none absolute top-0 z-10 min-w-[200px] whitespace-nowrap rounded-md border border-border bg-surface-1/95 px-3 py-2 shadow-popover backdrop-blur"
                     style={{
                       left: `${(geometry.x(hovered) / VIEW_W) * 100}%`,
                       transform: `translateX(${hovered > points.length / 2 ? "calc(-100% - 12px)" : "12px"})`,
@@ -272,10 +272,46 @@ export function RevenueChart({
                       {formatCurrency(hoveredPoint.value)}
                     </p>
                     {showPrevious && hoveredPoint.previous !== null && (
-                      <p className="text-[12px] text-ink-muted">
-                        <span className="text-aurora">Ano anterior</span>{" "}
-                        {formatCurrency(hoveredPoint.previous)}
-                      </p>
+                      <>
+                        <p className="text-[12px] text-ink-muted">
+                          <span className="text-aurora">Ano anterior</span>{" "}
+                          {formatCurrency(hoveredPoint.previous)}
+                        </p>
+                        {(() => {
+                          // Variação face ao mesmo período do ano anterior.
+                          const previous = hoveredPoint.previous;
+                          if (previous === 0) {
+                            return (
+                              <p className="mt-1.5 border-t border-border pt-1.5 font-mono text-[11px] text-ink-subdued">
+                                {hoveredPoint.value > 0
+                                  ? "Sem base no ano anterior"
+                                  : "Sem receita nos dois anos"}
+                              </p>
+                            );
+                          }
+                          const change =
+                            ((hoveredPoint.value - previous) / previous) * 100;
+                          const stable = Math.abs(change) < 0.05;
+                          return (
+                            <p
+                              className={`mt-1.5 border-t border-border pt-1.5 font-mono text-[12px] font-semibold ${
+                                stable
+                                  ? "text-ink-subdued"
+                                  : change > 0
+                                    ? "text-success"
+                                    : "text-error"
+                              }`}
+                            >
+                              {stable ? "■" : change > 0 ? "▲" : "▼"}{" "}
+                              {formatPercent(Math.abs(change))}
+                              <span className="font-normal text-ink-subdued">
+                                {" "}
+                                vs. ano anterior
+                              </span>
+                            </p>
+                          );
+                        })()}
+                      </>
                     )}
                   </div>
                 </>
