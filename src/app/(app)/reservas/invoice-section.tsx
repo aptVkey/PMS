@@ -30,11 +30,12 @@ const small =
 const field =
   "min-h-10 w-full rounded-md border border-border bg-canvas px-3 text-[13px] text-ink placeholder:text-ink-subdued focus:border-action focus:outline-none";
 
-// Faturação da reserva na TOC Online: emitir fatura, PDF, enviar ao hóspede
+// Faturação da reserva no software ativo (TOC Online ou Moloni): emitir fatura, PDF, enviar ao hóspede
 // e anular com nota de crédito.
 export function InvoiceSection({ booking }: { booking: Booking }) {
   const [data, setData] = useState<{
     configured: boolean;
+    providerLabel: string | null;
     invoices: BookingInvoice[];
     billing: GuestBilling | null;
   } | null>(null);
@@ -128,6 +129,11 @@ export function InvoiceSection({ booking }: { booking: Booking }) {
         <p className="flex items-center gap-2 text-body font-semibold text-ink">
           <FileText className="h-4 w-4 text-action" strokeWidth={2} />
           Faturação
+          {data.providerLabel && (
+            <span className="text-[11px] font-normal text-ink-subdued">
+              · {data.providerLabel}
+            </span>
+          )}
         </p>
         {invoice && !creditNote ? (
           <span className="rounded-pill bg-success/15 px-2.5 py-1 text-[12px] font-semibold text-success">
@@ -146,7 +152,7 @@ export function InvoiceSection({ booking }: { booking: Booking }) {
 
       {!data.configured ? (
         <p className="mt-3 text-[13px] text-ink-muted">
-          Liga a TOC Online em{" "}
+          Liga a TOC Online ou o Moloni em{" "}
           <Link
             href="/integracoes"
             className="font-semibold text-action hover:underline"

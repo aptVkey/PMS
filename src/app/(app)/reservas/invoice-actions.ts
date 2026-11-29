@@ -4,16 +4,18 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSessionPermissions, requirePermission } from "@/lib/permissions";
-import {
-  isValidPortugueseNif,
-  loadTocConfig,
-  tocDocumentPdfUrl,
-} from "@/lib/toconline";
+import { isValidPortugueseNif } from "@/lib/toconline";
 import {
   creditBookingInvoice,
+  invoicePdfUrl,
   issueBookingInvoice,
+  loadActiveProvider,
   sendInvoiceEmail,
 } from "@/lib/invoicing";
+import {
+  INVOICING_PROVIDER_LABELS,
+  type InvoicingProviderKey,
+} from "@/lib/moloni-config";
 import type { BookingInvoice } from "@/lib/toconline-config";
 
 type Result = { error: string } | { success: true; message: string };
@@ -31,6 +33,7 @@ export async function getBookingInvoicing(bookingId: string): Promise<
   | { error: string }
   | {
       configured: boolean;
+      providerLabel: string | null;
       invoices: BookingInvoice[];
       billing: GuestBilling | null;
     }
@@ -42,8 +45,8 @@ export async function getBookingInvoicing(bookingId: string): Promise<
 
   const admin = createAdminClient();
   if (!admin) return { error: "Sem acesso ao servidor de dados." };
-  const [config, { data: invoices }, { data: booking }] = await Promise.all([
-    loadTocConfig(),
+  const [provider, { data: invoices }, { data: booking }] = await Promise.all([
+    loadActiveProvider(),
     admin
       .from("booking_invoices")
       .select("*")
@@ -58,7 +61,10 @@ export async function getBookingInvoicing(bookingId: string): Promise<
       .maybeSingle(),
   ]);
   return {
-    configured: Boolean(config),
+    configured: Boolean(provider),
+    providerLabel: provider
+      ? INVOICING_PROVIDER_LABELS[provider.key as InvoicingProviderKey]
+      : null,
     invoices: (invoices as BookingInvoice[]) ?? [],
     billing:
       (booking as unknown as { guest: GuestBilling | null } | null)?.guest ??
@@ -105,16 +111,7 @@ export async function invoicePdfAction(
   if (denied) return denied;
   if (!z.uuid().safeParse(invoiceId).success)
     return { error: "Documento inválido." };
-  const admin = createAdminClient();
-  const config = await loadTocConfig();
-  if (!admin || !config) return { error: "A TOC Online não está configurada." };
-  const { data } = await admin
-    .from("booking_invoices")
-    .select("toc_document_id")
-    .eq("id", invoiceId)
-    .maybeSingle();
-  if (!data?.toc_document_id) return { error: "Documento não encontrado." };
-  const result = await tocDocumentPdfUrl(config, data.toc_document_id);
+  const result = await invoicePdfUrl(invoiceId);
   return result.success
     ? { success: true, url: result.data }
     : { error: result.error };
@@ -126,9 +123,8 @@ export async function emailInvoiceAction(invoiceId: string): Promise<Result> {
   if (!z.uuid().safeParse(invoiceId).success)
     return { error: "Documento inválido." };
   const admin = createAdminClient();
-  const config = await loadTocConfig();
-  if (!admin || !config) return { error: "A TOC Online não está configurada." };
-  const result = await sendInvoiceEmail(admin, config, invoiceId);
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+  const result = await sendInvoiceEmail(admin, invoiceId);
   refresh();
   return result;
 }

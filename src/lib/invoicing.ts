@@ -4,21 +4,110 @@ import { formatBookingCode } from "@/lib/bookings";
 import { diffDaysISO } from "@/lib/date-utils";
 import { emailKind } from "@/lib/crm-metrics";
 import { SITE } from "@/lib/site";
+import { createResendClient } from "@/lib/resend";
+import { renderBrandedEmail } from "@/lib/email-layout";
 import {
   createTocCreditNote,
   createTocInvoice,
   emailTocDocument,
   loadTocConfig,
+  tocDocumentPdfUrl,
   type InvoiceInput,
-  type TocConfig,
 } from "@/lib/toconline";
+import {
+  createMoloniCreditNote,
+  createMoloniInvoice,
+  loadMoloniConfig,
+  moloniDocumentPdfUrl,
+} from "@/lib/moloni";
+import {
+  INVOICING_PROVIDER_LABELS,
+  type InvoicingProviderKey,
+} from "@/lib/moloni-config";
 
-// Faturação das reservas na TOC Online: emissão, nota de crédito, envio por
-// email e emissão automática. Corre sempre no servidor com a chave de
-// serviço — as permissões são verificadas antes, nas server actions.
+// Faturação das reservas: emissão, nota de crédito, PDF, envio por email e
+// emissão automática — no software de faturação ativo (TOC Online ou
+// Moloni). Corre sempre no servidor com a chave de serviço; as permissões
+// são verificadas antes, nas server actions.
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 type Result = { success: true; message: string } | { error: string };
+type Outcome<T> =
+  { success: true; data: T } | { success: false; error: string };
+
+// Preferências comuns aos dois softwares.
+type CommonSettings = {
+  document_type: string;
+  auto_issue: boolean;
+  auto_issue_since: string | null;
+  auto_email: boolean;
+  auto_credit_note: boolean;
+};
+
+type Provider = {
+  key: InvoicingProviderKey;
+  settings: CommonSettings;
+  createInvoice(
+    input: InvoiceInput,
+  ): Promise<
+    Outcome<{ id: string; documentNo: string | null; documentType: string }>
+  >;
+  createCreditNote(
+    input: InvoiceInput,
+    parent: { id: string; documentNo: string | null },
+  ): Promise<Outcome<{ id: string; documentNo: string | null }>>;
+  pdfUrl(id: string): Promise<Outcome<string>>;
+  // Envio pelo próprio software (se suportar); senão usa-se o Resend.
+  email?(id: string, to: string, subject: string): Promise<Outcome<true>>;
+};
+
+export async function loadProvider(
+  key: InvoicingProviderKey,
+): Promise<Provider | null> {
+  if (key === "moloni") {
+    const config = await loadMoloniConfig();
+    if (!config?.companyId) return null;
+    return {
+      key,
+      settings: config.settings,
+      createInvoice: (input) => createMoloniInvoice(config, input),
+      createCreditNote: (input, parent) =>
+        createMoloniCreditNote(config, input, parent.id),
+      pdfUrl: (id) => moloniDocumentPdfUrl(config, id),
+    };
+  }
+  const config = await loadTocConfig();
+  if (!config) return null;
+  return {
+    key,
+    settings: config.settings,
+    createInvoice: (input) => createTocInvoice(config, input),
+    createCreditNote: (input, parent) =>
+      createTocCreditNote(config, input, {
+        tocId: parent.id,
+        documentNo: parent.documentNo,
+      }),
+    pdfUrl: (id) => tocDocumentPdfUrl(config, id),
+    email: (id, to, subject) =>
+      emailTocDocument(config, id, to, subject, SITE.name),
+  };
+}
+
+export async function activeProviderKey(): Promise<InvoicingProviderKey | null> {
+  const admin = createAdminClient();
+  if (!admin) return null;
+  const { data } = await admin
+    .from("integration_settings")
+    .select("invoicing_provider")
+    .eq("id", true)
+    .maybeSingle();
+  return (data?.invoicing_provider as InvoicingProviderKey | null) ?? null;
+}
+
+export async function loadActiveProvider(): Promise<Provider | null> {
+  const key = await activeProviderKey();
+  return key ? loadProvider(key) : null;
+}
 
 type BookingForInvoice = {
   id: string;
@@ -76,6 +165,7 @@ function invoiceInput(booking: BookingForInvoice): InvoiceInput {
 
 async function recordFailure(
   admin: Admin,
+  provider: InvoicingProviderKey,
   booking: BookingForInvoice,
   kind: "invoice" | "credit_note",
   documentType: string,
@@ -84,6 +174,7 @@ async function recordFailure(
 ) {
   await admin.from("booking_invoices").insert({
     booking_id: booking.id,
+    provider,
     kind,
     document_type: documentType,
     total: booking.total_amount,
@@ -93,20 +184,67 @@ async function recordFailure(
   });
 }
 
+// Envio por email pelo Resend da app, com o link do PDF (para softwares que
+// não enviam pela própria API, como o Moloni).
+async function emailViaResend(
+  admin: Admin,
+  to: string,
+  subject: string,
+  label: string,
+  pdfUrl: string,
+): Promise<Outcome<true>> {
+  const [{ data: settings }, resend] = await Promise.all([
+    admin
+      .from("integration_settings")
+      .select("resend_from_email, resend_from_name, app_url")
+      .eq("id", true)
+      .maybeSingle(),
+    createResendClient(),
+  ]);
+  if (!resend || !settings?.resend_from_email) {
+    return {
+      success: false,
+      error:
+        "Para enviar por email configura o Resend em Integrações → Comunicação (ou envia o PDF à mão).",
+    };
+  }
+  const result = await resend.emails.send({
+    from: settings.resend_from_name
+      ? `${settings.resend_from_name} <${settings.resend_from_email}>`
+      : settings.resend_from_email,
+    to,
+    subject,
+    html: renderBrandedEmail({
+      preheader: `${label} da sua estadia`,
+      baseUrl: settings.app_url ?? "",
+      contentHtml: `<p class="eyebrow">${label}</p>
+<h1>A sua ${label.toLowerCase()}.</h1>
+<p>Obrigado pela sua estadia. Pode consultar e descarregar o documento no botão abaixo.</p>
+<a class="btn" href="${pdfUrl}">Abrir ${label.toLowerCase()} (PDF)</a>
+<hr>
+<p class="en">English</p>
+<p>Thank you for staying with us. You can view and download your document using the button above.</p>`,
+    }),
+  });
+  return result.error
+    ? { success: false, error: "O envio do email falhou." }
+    : { success: true, data: true };
+}
+
 export async function sendInvoiceEmail(
   admin: Admin,
-  config: TocConfig,
   invoiceId: string,
 ): Promise<Result> {
   const { data: invoice } = await admin
     .from("booking_invoices")
     .select(
-      "id, toc_document_id, document_no, kind, booking:bookings(booking_number, guest:guests(email))",
+      "id, provider, toc_document_id, document_no, kind, booking:bookings(booking_number, guest:guests(email))",
     )
     .eq("id", invoiceId)
     .maybeSingle();
   const row = invoice as unknown as {
     id: string;
+    provider: InvoicingProviderKey;
     toc_document_id: string | null;
     document_no: string | null;
     kind: string;
@@ -117,16 +255,28 @@ export async function sendInvoiceEmail(
   if (!email || emailKind(email) === "none") {
     return { error: "O hóspede não tem email na ficha." };
   }
+  const provider = await loadProvider(row.provider);
+  if (!provider) {
+    return {
+      error: `O ${INVOICING_PROVIDER_LABELS[row.provider]} não está ligado.`,
+    };
+  }
 
   const label = row.kind === "credit_note" ? "Nota de crédito" : "Fatura";
-  const result = await emailTocDocument(
-    config,
-    row.toc_document_id,
-    email,
-    `${label} ${row.document_no ?? ""} · ${SITE.name}`.trim(),
-    SITE.name,
+  const subject = `${label} ${row.document_no ?? ""} · ${SITE.name}`.replace(
+    "  ",
+    " ",
   );
-  if (!result.success) return { error: result.error };
+  let sent: Outcome<true>;
+  if (provider.email) {
+    sent = await provider.email(row.toc_document_id, email, subject);
+  } else {
+    const pdf = await provider.pdfUrl(row.toc_document_id);
+    sent = pdf.success
+      ? await emailViaResend(admin, email, subject, label, pdf.data)
+      : pdf;
+  }
+  if (!sent.success) return { error: sent.error };
 
   await admin
     .from("booking_invoices")
@@ -135,15 +285,39 @@ export async function sendInvoiceEmail(
   return { success: true, message: `Enviado para ${email}.` };
 }
 
+export async function invoicePdfUrl(
+  invoiceId: string,
+): Promise<Outcome<string>> {
+  const admin = createAdminClient();
+  if (!admin)
+    return { success: false, error: "Sem acesso ao servidor de dados." };
+  const { data } = await admin
+    .from("booking_invoices")
+    .select("provider, toc_document_id")
+    .eq("id", invoiceId)
+    .maybeSingle();
+  if (!data?.toc_document_id)
+    return { success: false, error: "Documento não encontrado." };
+  const provider = await loadProvider(data.provider as InvoicingProviderKey);
+  if (!provider)
+    return {
+      success: false,
+      error: "O software de faturação não está ligado.",
+    };
+  return provider.pdfUrl(data.toc_document_id);
+}
+
 export async function issueBookingInvoice(
   bookingId: string,
   userId: string | null,
   options: { sendEmail?: boolean } = {},
 ): Promise<Result> {
   const admin = createAdminClient();
-  const config = await loadTocConfig();
-  if (!admin || !config) {
-    return { error: "A TOC Online não está configurada em Integrações." };
+  const provider = await loadActiveProvider();
+  if (!admin || !provider) {
+    return {
+      error: "Liga um software de faturação em Integrações → Faturação.",
+    };
   }
 
   const booking = await loadBooking(admin, bookingId);
@@ -164,13 +338,14 @@ export async function issueBookingInvoice(
     .maybeSingle();
   if (existing) return { error: "Esta reserva já tem fatura emitida." };
 
-  const result = await createTocInvoice(config, invoiceInput(booking));
+  const result = await provider.createInvoice(invoiceInput(booking));
   if (!result.success) {
     await recordFailure(
       admin,
+      provider.key,
       booking,
       "invoice",
-      config.settings.document_type,
+      provider.settings.document_type,
       result.error,
       userId,
     );
@@ -181,6 +356,7 @@ export async function issueBookingInvoice(
     .from("booking_invoices")
     .insert({
       booking_id: booking.id,
+      provider: provider.key,
       kind: "invoice",
       document_type: result.data.documentType,
       toc_document_id: result.data.id,
@@ -193,7 +369,7 @@ export async function issueBookingInvoice(
     .single();
   if (error || !saved) {
     return {
-      error: `Fatura ${result.data.documentNo ?? ""} emitida na TOC Online, mas não ficou registada aqui. Não voltes a emitir — contacta o suporte.`,
+      error: `Fatura ${result.data.documentNo ?? ""} emitida no ${INVOICING_PROVIDER_LABELS[provider.key]}, mas não ficou registada aqui. Não voltes a emitir — contacta o suporte.`,
     };
   }
 
@@ -201,9 +377,9 @@ export async function issueBookingInvoice(
     "  ",
     " ",
   );
-  const shouldEmail = options.sendEmail ?? config.settings.auto_email;
+  const shouldEmail = options.sendEmail ?? provider.settings.auto_email;
   if (shouldEmail && emailKind(booking.guest?.email ?? null) !== "none") {
-    const sent = await sendInvoiceEmail(admin, config, saved.id);
+    const sent = await sendInvoiceEmail(admin, saved.id);
     message +=
       "success" in sent ? ` ${sent.message}` : ` (Email: ${sent.error})`;
   }
@@ -215,20 +391,20 @@ export async function creditBookingInvoice(
   userId: string | null,
 ): Promise<Result> {
   const admin = createAdminClient();
-  const config = await loadTocConfig();
-  if (!admin || !config) {
-    return { error: "A TOC Online não está configurada em Integrações." };
-  }
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
   const booking = await loadBooking(admin, bookingId);
   if (!booking) return { error: "Reserva não encontrada." };
 
   const { data: invoices } = await admin
     .from("booking_invoices")
-    .select("id, kind, status, toc_document_id, document_no, parent_id")
+    .select(
+      "id, provider, kind, status, toc_document_id, document_no, parent_id",
+    )
     .eq("booking_id", booking.id)
     .eq("status", "issued");
   const list = (invoices ?? []) as {
     id: string;
+    provider: InvoicingProviderKey;
     kind: string;
     toc_document_id: string | null;
     document_no: string | null;
@@ -246,13 +422,21 @@ export async function creditBookingInvoice(
     return { error: "Esta fatura já foi anulada com nota de crédito." };
   }
 
-  const result = await createTocCreditNote(config, invoiceInput(booking), {
-    tocId: invoice.toc_document_id,
+  // A nota de crédito sai sempre do mesmo software da fatura.
+  const provider = await loadProvider(invoice.provider);
+  if (!provider) {
+    return {
+      error: `A fatura foi emitida no ${INVOICING_PROVIDER_LABELS[invoice.provider]}, que não está ligado.`,
+    };
+  }
+  const result = await provider.createCreditNote(invoiceInput(booking), {
+    id: invoice.toc_document_id,
     documentNo: invoice.document_no,
   });
   if (!result.success) {
     await recordFailure(
       admin,
+      provider.key,
       booking,
       "credit_note",
       "NC",
@@ -263,6 +447,7 @@ export async function creditBookingInvoice(
   }
   await admin.from("booking_invoices").insert({
     booking_id: booking.id,
+    provider: provider.key,
     kind: "credit_note",
     document_type: "NC",
     toc_document_id: result.data.id,
@@ -288,14 +473,13 @@ export async function runAutoInvoicing(): Promise<{
   errors: string[];
 } | null> {
   const admin = createAdminClient();
-  const config = await loadTocConfig();
-  if (!admin || !config || !config.settings.auto_issue) return null;
-  const since = config.settings.auto_issue_since;
+  const provider = await loadActiveProvider();
+  if (!admin || !provider || !provider.settings.auto_issue) return null;
+  const since = provider.settings.auto_issue_since;
   if (!since) return null;
 
   const summary = { issued: 0, credited: 0, failed: 0, errors: [] as string[] };
-  const sinceDate = new Date(since);
-  const oldestCheckout = new Date(sinceDate.getTime() - 7 * 86_400_000)
+  const oldestCheckout = new Date(new Date(since).getTime() - 7 * 86_400_000)
     .toISOString()
     .slice(0, 10);
   const retryAfter = new Date(Date.now() - 6 * 3_600_000).toISOString();
@@ -350,7 +534,7 @@ export async function runAutoInvoicing(): Promise<{
     }
   }
 
-  if (config.settings.auto_credit_note && issuedInvoice.size > 0) {
+  if (provider.settings.auto_credit_note && issuedInvoice.size > 0) {
     const { data: cancelled } = await admin
       .from("bookings")
       .select("id")

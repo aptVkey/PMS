@@ -317,7 +317,10 @@ export type InvoiceInput = {
   };
 };
 
-function describe(template: string, input: InvoiceInput): string {
+export function describeInvoiceLine(
+  template: string,
+  input: InvoiceInput,
+): string {
   const date = (iso: string) => iso.split("-").reverse().join("/");
   return template
     .replaceAll("{alojamento}", input.propertyName)
@@ -401,7 +404,7 @@ function documentBody(
       {
         item_type: "Service",
         ...(settings.item_code ? { item_code: settings.item_code } : {}),
-        description: describe(settings.description, input),
+        description: describeInvoiceLine(settings.description, input),
         quantity: 1,
         unit_price: Math.round(input.total * 100) / 100,
         tax_code: vat.code,

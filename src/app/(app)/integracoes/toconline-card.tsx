@@ -38,6 +38,7 @@ const hintClasses = "text-[12px] text-ink-subdued";
 
 export type RecentInvoice = {
   id: string;
+  provider?: "toconline" | "moloni";
   kind: "invoice" | "credit_note";
   document_no: string | null;
   total: number;
@@ -53,14 +54,12 @@ export function TocOnlineCard({
   apiUrl,
   redirectUrl,
   settings,
-  recent,
 }: {
   clientHint: string | null;
   oauthUrl: string | null;
   apiUrl: string | null;
   redirectUrl: string | null;
   settings: TocSettings;
-  recent: RecentInvoice[];
 }) {
   const connected = Boolean(clientHint);
   const [state, formAction, pending] = useActionState(
@@ -259,7 +258,6 @@ export function TocOnlineCard({
       </div>
 
       {connected && <TocSettingsForm settings={settings} />}
-      {connected && <RecentInvoices recent={recent} />}
     </div>
   );
 }
@@ -548,7 +546,7 @@ function TocSettingsForm({ settings }: { settings: TocSettings }) {
   );
 }
 
-function RecentInvoices({ recent }: { recent: RecentInvoice[] }) {
+export function RecentInvoices({ recent }: { recent: RecentInvoice[] }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-canvas p-5 shadow-card">
       <p className="text-body font-bold text-ink">Últimos documentos</p>
@@ -578,6 +576,11 @@ function RecentInvoices({ recent }: { recent: RecentInvoice[] }) {
                         : "Fatura"))
                     : "Falhou"}
                 </span>
+                {doc.provider && (
+                  <span className="rounded-pill bg-surface-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subdued">
+                    {doc.provider === "moloni" ? "Moloni" : "TOC"}
+                  </span>
+                )}
                 {doc.booking && (
                   <span className="text-ink-subdued">
                     · RES-{String(doc.booking.booking_number).padStart(4, "0")}

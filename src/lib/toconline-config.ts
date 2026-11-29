@@ -81,6 +81,7 @@ export const CONSUMIDOR_FINAL_NIF = "999999990";
 export type BookingInvoice = {
   id: string;
   booking_id: string;
+  provider: "toconline" | "moloni";
   kind: "invoice" | "credit_note";
   document_type: string;
   toc_document_id: string | null;

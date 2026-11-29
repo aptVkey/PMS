@@ -10,8 +10,15 @@ import { AiProviderPicker } from "./ai-provider-picker";
 import type { AiProvider } from "@/lib/ai-providers";
 import { ResendCard } from "./resend-card";
 import { WhatsAppCard } from "./whatsapp-card";
-import { TocOnlineCard, type RecentInvoice } from "./toconline-card";
+import {
+  RecentInvoices,
+  TocOnlineCard,
+  type RecentInvoice,
+} from "./toconline-card";
+import { MoloniCard } from "./moloni-card";
+import { InvoicingProviderPicker } from "./invoicing-provider-picker";
 import type { TocSettings } from "@/lib/toconline-config";
+import type { InvoicingProviderKey, MoloniSettings } from "@/lib/moloni-config";
 
 type Tab = "pagamentos" | "faturacao" | "comunicacao" | "ia";
 
@@ -44,6 +51,12 @@ type Settings = {
   toconline_api_url: string | null;
   toconline_redirect_url: string | null;
   toconline_settings: TocSettings;
+  invoicing_provider: InvoicingProviderKey | null;
+  moloni_client_id: string | null;
+  moloni_company_id: number | null;
+  moloni_company_name: string | null;
+  moloni_connected_at: string | null;
+  moloni_settings: MoloniSettings;
 };
 
 function NoAccess() {
@@ -63,12 +76,19 @@ export function IntegracoesClient({
   settings,
   recentInvoices,
   appUrl,
+  moloniRedirectUri,
+  moloniCallback,
 }: {
   settings: Settings | null;
   recentInvoices: RecentInvoice[];
   appUrl: string;
+  moloniRedirectUri: string;
+  moloniCallback: { ok: boolean; error: string | null } | null;
 }) {
-  const [tab, setTab] = useState<Tab>("pagamentos");
+  // Ao voltar da autorização do Moloni, abre logo a Faturação.
+  const [tab, setTab] = useState<Tab>(
+    moloniCallback ? "faturacao" : "pagamentos",
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -121,16 +141,37 @@ export function IntegracoesClient({
 
         {tab === "faturacao" &&
           (settings ? (
-            <div className="max-w-4xl">
-              <TocOnlineCard
-                clientHint={settings.toconline_client_hint}
-                oauthUrl={settings.toconline_oauth_url}
-                apiUrl={settings.toconline_api_url}
-                redirectUrl={settings.toconline_redirect_url}
-                settings={settings.toconline_settings}
-                recent={recentInvoices}
-              />
-            </div>
+            <InvoicingProviderPicker
+              active={settings.invoicing_provider}
+              tocConnected={Boolean(settings.toconline_client_hint)}
+              moloniConnected={Boolean(settings.moloni_company_id)}
+              initial={moloniCallback ? "moloni" : null}
+              recent={
+                settings.toconline_client_hint || settings.moloni_company_id ? (
+                  <RecentInvoices recent={recentInvoices} />
+                ) : null
+              }
+              toc={
+                <TocOnlineCard
+                  clientHint={settings.toconline_client_hint}
+                  oauthUrl={settings.toconline_oauth_url}
+                  apiUrl={settings.toconline_api_url}
+                  redirectUrl={settings.toconline_redirect_url}
+                  settings={settings.toconline_settings}
+                />
+              }
+              moloni={
+                <MoloniCard
+                  clientId={settings.moloni_client_id}
+                  connected={Boolean(settings.moloni_connected_at)}
+                  companyId={settings.moloni_company_id}
+                  companyName={settings.moloni_company_name}
+                  settings={settings.moloni_settings}
+                  redirectUri={moloniRedirectUri}
+                  callback={moloniCallback}
+                />
+              }
+            />
           ) : (
             <NoAccess />
           ))}

@@ -43,6 +43,20 @@ import {
   normalizeTocSettings,
   type TocSettings,
 } from "@/lib/toconline-config";
+import {
+  MOLONI_ACCESS_TOKEN,
+  MOLONI_CLIENT_SECRET,
+  MOLONI_REFRESH_TOKEN,
+  listMoloniCompanies,
+  loadMoloniConfig,
+  loadMoloniOptions,
+} from "@/lib/moloni";
+import {
+  MOLONI_DOCUMENT_TYPES,
+  normalizeMoloniSettings,
+  type MoloniOptions,
+  type MoloniSettings,
+} from "@/lib/moloni-config";
 
 const StripeSettingsSchema = z.object({
   // Vazio significa "manter a chave que já lá está" — assim o formulário pode
@@ -889,6 +903,12 @@ export async function saveTocOnlineCredentials(
       toconline_settings: settings,
     })
     .eq("id", true);
+  // Primeiro software ligado passa a ser o ativo.
+  await admin
+    .from("integration_settings")
+    .update({ invoicing_provider: "toconline" })
+    .eq("id", true)
+    .is("invoicing_provider", null);
   if (error) {
     return {
       error: "Não foi possível guardar as definições. Tenta novamente.",
@@ -1001,11 +1021,274 @@ export async function disconnectTocOnline(): Promise<
       },
     })
     .eq("id", true);
+  // Se era o software ativo, passa para o Moloni (se ligado) ou nenhum.
+  const { data: active } = await admin
+    .from("integration_settings")
+    .select("invoicing_provider, moloni_company_id")
+    .eq("id", true)
+    .maybeSingle();
+  if (active?.invoicing_provider === "toconline") {
+    await admin
+      .from("integration_settings")
+      .update({
+        invoicing_provider: active.moloni_company_id ? "moloni" : null,
+      })
+      .eq("id", true);
+  }
   if (error) {
     return {
       error: "Não foi possível desligar a TOC Online. Tenta novamente.",
     };
   }
   revalidatePath("/integracoes");
+  return { success: true };
+}
+
+// ---------- Moloni (faturação) ----------
+
+const MoloniAppSchema = z.object({
+  clientId: z
+    .string()
+    .trim()
+    .min(2, { error: "Indica o Developer ID." })
+    .max(120),
+  // Vazio = manter o segredo guardado.
+  clientSecret: z.string().trim().max(200).optional(),
+});
+
+// Guarda o Developer ID e o Client Secret. A ligação à conta faz-se a seguir,
+// no site do Moloni (botão «Ligar ao Moloni»).
+export async function saveMoloniApp(
+  _prevState: IntegrationsFormState,
+  formData: FormData,
+): Promise<IntegrationsFormState> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const parsed = MoloniAppSchema.safeParse({
+    clientId: formData.get("clientId"),
+    clientSecret: (formData.get("clientSecret") as string)?.trim() || undefined,
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Verifica os campos." };
+  }
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+
+  const existingSecret = await readIntegrationSecret(MOLONI_CLIENT_SECRET);
+  if (!parsed.data.clientSecret && !existingSecret) {
+    return { error: "Indica o Client Secret do Moloni." };
+  }
+  if (parsed.data.clientSecret) {
+    const { error } = await admin.rpc("set_integration_secret", {
+      p_name: MOLONI_CLIENT_SECRET,
+      p_value: parsed.data.clientSecret,
+    });
+    if (error) return { error: "Não foi possível guardar o segredo." };
+  }
+  const { error } = await admin
+    .from("integration_settings")
+    .update({ moloni_client_id: parsed.data.clientId })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível guardar. Tenta novamente." };
+
+  revalidatePath("/integracoes");
+  return {
+    success: true,
+    message:
+      "Dados da aplicação guardados. Agora carrega em «Ligar ao Moloni».",
+  };
+}
+
+export async function listMoloniCompaniesAction(): Promise<
+  | { error: string }
+  | { success: true; companies: { id: number; name: string; vat: string }[] }
+> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const config = await loadMoloniConfig();
+  if (!config) return { error: "O Moloni não está ligado." };
+  const result = await listMoloniCompanies(config);
+  return result.success
+    ? { success: true, companies: result.data }
+    : { error: result.error };
+}
+
+export async function selectMoloniCompany(company: {
+  id: number;
+  name: string;
+}): Promise<{ error: string } | { success: true }> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const config = await loadMoloniConfig();
+  if (!config) return { error: "O Moloni não está ligado." };
+  // Só se aceita uma empresa a que esta ligação tenha mesmo acesso.
+  const companies = await listMoloniCompanies(config);
+  if (!companies.success) return { error: companies.error };
+  const match = companies.data.find((c) => c.id === Number(company.id));
+  if (!match) return { error: "Empresa inválida." };
+
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+  const { data: row } = await admin
+    .from("integration_settings")
+    .select("invoicing_provider")
+    .eq("id", true)
+    .maybeSingle();
+  // Ao mudar de empresa, os ids (série, IVA, artigo, cliente) deixam de valer.
+  const { error } = await admin
+    .from("integration_settings")
+    .update({
+      moloni_company_id: match.id,
+      moloni_company_name: match.name,
+      moloni_settings: {
+        ...config.settings,
+        ...(config.companyId !== match.id
+          ? {
+              document_set_id: null,
+              document_set_name: null,
+              tax_id: null,
+              payment_method_id: null,
+              product_id: null,
+              consumer_customer_id: null,
+            }
+          : {}),
+      },
+      ...(row?.invoicing_provider ? {} : { invoicing_provider: "moloni" }),
+    })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível guardar a empresa." };
+  revalidatePath("/integracoes");
+  return { success: true };
+}
+
+export async function loadMoloniOptionsAction(): Promise<
+  { error: string } | { success: true; options: MoloniOptions }
+> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const config = await loadMoloniConfig();
+  if (!config) return { error: "O Moloni não está ligado." };
+  const result = await loadMoloniOptions(config);
+  return result.success
+    ? { success: true, options: result.data }
+    : { error: result.error };
+}
+
+const MoloniSettingsSchema = z.object({
+  document_type: z.enum(MOLONI_DOCUMENT_TYPES),
+  document_set_id: z.number().int().positive().nullable(),
+  document_set_name: z.string().max(80).nullable(),
+  tax_id: z.number().int().positive().nullable(),
+  vat_percentage: z.number().min(0).max(100),
+  payment_method_id: z.number().int().positive().nullable(),
+  description: z.string().trim().min(3).max(200),
+  auto_issue: z.boolean(),
+  auto_email: z.boolean(),
+  auto_credit_note: z.boolean(),
+});
+
+export async function saveMoloniSettings(
+  input: z.input<typeof MoloniSettingsSchema>,
+): Promise<{ error: string } | { success: true }> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const parsed = MoloniSettingsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Verifica os campos." };
+  }
+  const config = await loadMoloniConfig();
+  if (!config) return { error: "O Moloni não está ligado." };
+  const previous = config.settings;
+  const next: MoloniSettings = {
+    ...previous,
+    ...parsed.data,
+    // Se a taxa de IVA mudar, o artigo «Alojamento» é revisto na próxima fatura.
+    product_id:
+      previous.tax_id === parsed.data.tax_id ? previous.product_id : null,
+    auto_issue_since: parsed.data.auto_issue
+      ? (previous.auto_issue && previous.auto_issue_since) ||
+        new Date().toISOString()
+      : null,
+  };
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+  const { error } = await admin
+    .from("integration_settings")
+    .update({ moloni_settings: next })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível guardar. Tenta novamente." };
+  revalidatePath("/integracoes");
+  revalidatePath("/automacao");
+  return { success: true };
+}
+
+export async function disconnectMoloni(): Promise<
+  { error: string } | { success: true }
+> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+  await Promise.all(
+    [MOLONI_ACCESS_TOKEN, MOLONI_REFRESH_TOKEN].map((name) =>
+      admin.rpc("set_integration_secret", { p_name: name, p_value: "" }),
+    ),
+  );
+  const { data: row } = await admin
+    .from("integration_settings")
+    .select("invoicing_provider, toconline_client_hint, moloni_settings")
+    .eq("id", true)
+    .maybeSingle();
+  const { error } = await admin
+    .from("integration_settings")
+    .update({
+      moloni_company_id: null,
+      moloni_company_name: null,
+      moloni_connected_at: null,
+      moloni_token_expires_at: null,
+      moloni_settings: {
+        ...normalizeMoloniSettings(row?.moloni_settings),
+        auto_issue: false,
+        auto_issue_since: null,
+      },
+      ...(row?.invoicing_provider === "moloni"
+        ? {
+            invoicing_provider: row.toconline_client_hint ? "toconline" : null,
+          }
+        : {}),
+    })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível desligar o Moloni." };
+  revalidatePath("/integracoes");
+  return { success: true };
+}
+
+// Software de faturação usado nas novas faturas.
+export async function setInvoicingProvider(
+  provider: string,
+): Promise<{ error: string } | { success: true }> {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  const parsed = z.enum(["toconline", "moloni"]).safeParse(provider);
+  if (!parsed.success) return { error: "Software inválido." };
+  const admin = createAdminClient();
+  if (!admin) return { error: "Sem acesso ao servidor de dados." };
+  const { data: row } = await admin
+    .from("integration_settings")
+    .select("toconline_client_hint, moloni_company_id")
+    .eq("id", true)
+    .maybeSingle();
+  const ready =
+    parsed.data === "toconline"
+      ? Boolean(row?.toconline_client_hint)
+      : Boolean(row?.moloni_company_id);
+  if (!ready) return { error: "Liga primeiro esse software." };
+  const { error } = await admin
+    .from("integration_settings")
+    .update({ invoicing_provider: parsed.data })
+    .eq("id", true);
+  if (error) return { error: "Não foi possível guardar." };
+  revalidatePath("/integracoes");
+  revalidatePath("/automacao");
   return { success: true };
 }
