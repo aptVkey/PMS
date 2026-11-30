@@ -16,7 +16,7 @@ import {
 // Cliente da API Moloni (https://www.moloni.pt/dev/).
 //
 // Autenticação OAuth 2.0 pelo fluxo "aplicações web": o utilizador entra no
-// próprio site do Moloni (a password nunca passa pela Noctiva) e o Moloni
+// próprio site do Moloni (a password nunca passa pela Idlora) e o Moloni
 // devolve um código que trocamos por access_token (1 h) + refresh_token
 // (14 dias). Os tokens ficam cifrados no Vault; o access_token renova-se
 // sozinho e cada renovação dá um refresh_token novo.
@@ -433,7 +433,7 @@ async function ensureCustomer(
       maturity_date_id: maturityDateId,
       payment_method_id: config.settings.payment_method_id ?? 0,
       copies: [],
-      notes: "Criado pela Noctiva",
+      notes: "Criado pela Idlora",
     },
   );
   if (!created.success) return created;

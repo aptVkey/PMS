@@ -1,9 +1,11 @@
-// Identidade da plataforma de gestão (PMS + CRM + motor de reservas).
-// O website público dos alojamentos tem a sua própria marca em src/lib/site.ts.
+// Identidade única da plataforma: PMS + CRM + motor de reservas + website
+// público de reservas diretas, tudo sob o mesmo nome.
 export const BRAND = {
-  name: "Noctiva",
-  slogan: "Cada noite conta.",
-  motto: "O terminal do alojamento local.",
+  name: "Idlora",
+  slogan: "Fica mais um pouco.",
+  sloganEn: "Stay a little longer.",
+  motto: "Alojamento local, sem pressa.",
+  mottoEn: "Short-term rentals, unhurried.",
   description:
-    "Reservas, hóspedes, canais, preços e receita num só terminal — em tempo real.",
+    "Reservas, hóspedes, canais, preços e o site de reservas diretas — numa só plataforma, em tempo real.",
 } as const;

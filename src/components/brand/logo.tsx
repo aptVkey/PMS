@@ -1,7 +1,12 @@
-// Logótipo Noctiva.
-// Símbolo: um "N" desenhado num só traço contínuo cujo último segmento sobe
-// e termina num ponto luminoso — a noite (N), a curva ascendente da receita
-// e a estrela que marca cada noite vendida. "Cada noite conta."
+// Logótipo Idlora.
+// Símbolo: uma porta em arco (a casa) com um "i" minúsculo lá dentro — o
+// hóspede que chega. O ponto do "i" é a luz que fica acesa à espera dele,
+// em terracota. "Fica mais um pouco."
+
+// Geometria partilhada pelo símbolo, pelo favicon e pela apresentação.
+export const MARK_ARCH = "M10 24.5V15a6 6 0 0 1 12 0v9.5";
+export const MARK_STEM = "M16 24.5v-4.6";
+export const MARK_DOT = { cx: 16, cy: 15.4, r: 1.95 };
 
 export function BrandMark({
   size = 32,
@@ -36,18 +41,26 @@ export function BrandMark({
       />
       <path
         className="nx-mark-stroke"
-        d="M9.5 22.5V9.5L22.5 22.5V11.5"
+        d={MARK_ARCH}
         stroke="var(--nx-mark-ink,#f6f1ea)"
-        strokeWidth="2.6"
+        strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
         pathLength={1}
       />
+      <path
+        className="nx-mark-stroke nx-mark-stroke-2"
+        d={MARK_STEM}
+        stroke="var(--nx-mark-ink,#f6f1ea)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        pathLength={1}
+      />
       <circle
         className="nx-mark-star"
-        cx="22.5"
-        cy="7.6"
-        r="2.1"
+        cx={MARK_DOT.cx}
+        cy={MARK_DOT.cy}
+        r={MARK_DOT.r}
         fill="var(--nx-mark-accent,#e07a52)"
       />
     </svg>
@@ -72,7 +85,7 @@ export function BrandLogo({
         className={`font-serif leading-none tracking-[-0.01em] ${wordClassName}`}
         style={{ fontSize: size * 0.86 }}
       >
-        Noctiva<span className="text-action">.</span>
+        Idlora<span className="text-action">.</span>
       </span>
     </span>
   );

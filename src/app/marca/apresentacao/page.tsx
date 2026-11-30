@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { BrandLogo, BrandMark } from "@/components/brand/logo";
+import {
+  BrandLogo,
+  BrandMark,
+  MARK_ARCH,
+  MARK_DOT,
+  MARK_STEM,
+} from "@/components/brand/logo";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -13,68 +19,71 @@ const px = (value: number) => `calc(${value} * 100cqw / 1920)`;
 
 const TOTAL = 16;
 
+const PAPER = "#faf7f2";
+const LINEN = "#f1ebe2";
+const CLAY = "#ddd2c2";
+const INK = "#1d1a16";
+const MUTED = "#6f675c";
+const TERRACOTTA = "#a3462a";
+const EMBER = "#e07a52";
+
 const COLORS = [
-  { name: "Noite", hex: "#090B10", role: "Fundo", ink: "#eef1f6", big: true },
+  { name: "Papel", hex: "#FAF7F2", role: "Fundo", ink: INK, big: true },
   {
-    name: "Sinal",
-    hex: "#D1FE49",
+    name: "Terracota",
+    hex: "#A3462A",
     role: "Marca · ação",
-    ink: "#0a0d06",
+    ink: PAPER,
     big: true,
   },
-  {
-    name: "Painel",
-    hex: "#10131A",
-    role: "Superfícies",
-    ink: "#eef1f6",
-    wide: true,
-  },
-  { name: "Grafite", hex: "#242A37", role: "Arestas", ink: "#eef1f6" },
-  { name: "Névoa", hex: "#EEF1F6", role: "Texto", ink: "#090b10" },
-  {
-    name: "Aurora",
-    hex: "#8F8CFF",
-    role: "Dados · secundário",
-    ink: "#0a0d06",
-  },
-  { name: "Âmbar", hex: "#FFB547", role: "Atenção", ink: "#1d1505" },
-  { name: "Maré", hex: "#3EE09A", role: "Sucesso", ink: "#04140c" },
-  { name: "Brasa", hex: "#FF5D6E", role: "Erro", ink: "#1a0508" },
+  { name: "Tinta", hex: "#1D1A16", role: "Texto", ink: PAPER, wide: true },
+  { name: "Linho", hex: "#F1EBE2", role: "Superfícies", ink: INK },
+  { name: "Areia", hex: "#E8DFD2", role: "Painéis", ink: INK },
+  { name: "Ocre", hex: "#C07A26", role: "Destaque", ink: PAPER },
+  { name: "Ardósia", hex: "#4F6A86", role: "Dados", ink: PAPER },
+  { name: "Folha", hex: "#2F7A3A", role: "Sucesso", ink: PAPER },
+  { name: "Brasa", hex: "#B3261E", role: "Erro", ink: PAPER },
 ];
+
+type Tone = "paper" | "ink" | "terracotta";
+
+const TONES: Record<Tone, { bg: string; fg: string; muted: string }> = {
+  paper: { bg: PAPER, fg: INK, muted: MUTED },
+  ink: { bg: INK, fg: PAPER, muted: "#a89f92" },
+  terracotta: { bg: TERRACOTTA, fg: PAPER, muted: "#f0cdbf" },
+};
 
 function Slide({
   n,
   section,
   children,
   className = "",
-  tone = "dark",
+  tone = "paper",
 }: {
   n: number;
   section?: string;
   children: React.ReactNode;
   className?: string;
-  tone?: "dark" | "signal" | "light";
+  tone?: Tone;
 }) {
-  const toneClass =
-    tone === "signal"
-      ? "bg-[#d1fe49] text-[#0a0d06]"
-      : tone === "light"
-        ? "bg-[#eef1f6] text-[#090b10]"
-        : "bg-[#090b10] text-[#eef1f6]";
-  const muted = tone === "dark" ? "text-[#838b9b]" : "text-current opacity-60";
+  const colors = TONES[tone];
   return (
-    <section className={`nx-slide ${toneClass}`}>
+    <section
+      className="nx-slide"
+      style={{ background: colors.bg, color: colors.fg }}
+    >
       <div
         className={`relative flex h-full w-full flex-col ${className}`}
         style={{ padding: `${px(96)} ${px(120)}` }}
       >
         {children}
         <footer
-          className={`absolute inset-x-0 bottom-0 flex items-center justify-between font-mono uppercase ${muted}`}
+          className="absolute inset-x-0 bottom-0 flex items-center justify-between font-mono uppercase"
           style={{
             padding: `0 ${px(120)} ${px(56)}`,
             fontSize: px(15),
             letterSpacing: "0.18em",
+            color: colors.muted,
           }}
         >
           <span>
@@ -91,15 +100,15 @@ function Slide({
 
 function Eyebrow({
   children,
-  className = "text-[#d1fe49]",
+  color = TERRACOTTA,
 }: {
   children: React.ReactNode;
-  className?: string;
+  color?: string;
 }) {
   return (
     <p
-      className={`font-mono uppercase ${className}`}
-      style={{ fontSize: px(18), letterSpacing: "0.2em" }}
+      className="font-mono uppercase"
+      style={{ fontSize: px(18), letterSpacing: "0.2em", color }}
     >
       {children}
     </p>
@@ -109,19 +118,17 @@ function Eyebrow({
 function Title({
   children,
   size = 120,
-  className = "",
 }: {
   children: React.ReactNode;
   size?: number;
-  className?: string;
 }) {
   return (
     <h2
-      className={`font-semibold ${className}`}
+      className="font-serif font-normal"
       style={{
         fontSize: px(size),
-        lineHeight: 0.92,
-        letterSpacing: "-0.055em",
+        lineHeight: 0.95,
+        letterSpacing: "-0.015em",
         marginTop: px(28),
       }}
     >
@@ -132,17 +139,21 @@ function Title({
 
 function Body({
   children,
-  className = "text-[#a9b0bd]",
+  color = MUTED,
   size = 26,
 }: {
   children: React.ReactNode;
-  className?: string;
+  color?: string;
   size?: number;
 }) {
   return (
     <p
-      className={className}
-      style={{ fontSize: px(size), lineHeight: 1.5, marginTop: px(28) }}
+      style={{
+        fontSize: px(size),
+        lineHeight: 1.5,
+        marginTop: px(28),
+        color,
+      }}
     >
       {children}
     </p>
@@ -160,22 +171,27 @@ function Panel({
 }) {
   return (
     <div
-      className={`border border-[#242a37] bg-[#10131a] ${className}`}
-      style={{ borderRadius: px(24), padding: px(40), ...style }}
+      className={`border ${className}`}
+      style={{
+        background: LINEN,
+        borderColor: CLAY,
+        borderRadius: px(24),
+        padding: px(40),
+        ...style,
+      }}
     >
       {children}
     </div>
   );
 }
 
-function Grid() {
+function Grid({ color = "rgba(29,26,22,0.05)" }: { color?: string }) {
   return (
     <div
       aria-hidden
       className="absolute inset-0"
       style={{
-        backgroundImage:
-          "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
+        backgroundImage: `linear-gradient(${color} 1px, transparent 1px), linear-gradient(90deg, ${color} 1px, transparent 1px)`,
         backgroundSize: `${px(80)} ${px(80)}`,
         maskImage:
           "radial-gradient(ellipse 80% 70% at 50% 30%, #000 30%, transparent 80%)",
@@ -184,62 +200,74 @@ function Grid() {
   );
 }
 
+function Glow({
+  style,
+  color = "rgba(192,122,38,0.22)",
+}: {
+  style: React.CSSProperties;
+  color?: string;
+}) {
+  return (
+    <div
+      aria-hidden
+      className="absolute rounded-full"
+      style={{
+        background: `radial-gradient(circle, ${color}, transparent 62%)`,
+        ...style,
+      }}
+    />
+  );
+}
+
+// Variáveis do símbolo para fundos claros/terracota.
+const MARK_ON_DARK_BG = {
+  "--nx-mark-bg": PAPER,
+  "--nx-mark-ink": INK,
+  "--nx-mark-accent": TERRACOTTA,
+} as React.CSSProperties;
+
 export default function BrandPresentation() {
   return (
     <div className="nx-deck">
       {/* 01 — Capa */}
-      <Slide n={1}>
-        <Grid />
-        <div
-          aria-hidden
-          className="absolute rounded-full"
+      <Slide n={1} tone="ink">
+        <Grid color="rgba(250,247,242,0.04)" />
+        <Glow
           style={{
             right: px(-200),
             top: px(-160),
             width: px(1100),
             height: px(1100),
-            background:
-              "radial-gradient(circle, rgba(143,140,255,0.28), transparent 62%)",
           }}
-        />
-        <div
-          aria-hidden
-          className="absolute rounded-full"
-          style={{
-            left: px(200),
-            bottom: px(-500),
-            width: px(900),
-            height: px(900),
-            background:
-              "radial-gradient(circle, rgba(209,254,73,0.14), transparent 62%)",
-          }}
+          color="rgba(224,122,82,0.22)"
         />
         <div className="relative flex items-center justify-between">
-          <BrandLogo size={48} wordClassName="text-[#eef1f6]" />
-          <Eyebrow className="text-[#838b9b]">Brand book · v1.0 · 2026</Eyebrow>
+          <span style={MARK_ON_DARK_BG}>
+            <BrandLogo
+              size={48}
+              wordClassName="text-[#faf7f2] [&>span]:!text-[#e07a52]"
+            />
+          </span>
+          <Eyebrow color="#a89f92">Brand book · v2.0 · 2026</Eyebrow>
         </div>
         <div className="relative mt-auto" style={{ marginBottom: px(80) }}>
-          <Eyebrow>PMS · CRM · Motor de reservas</Eyebrow>
+          <Eyebrow color={EMBER}>PMS · CRM · Reservas diretas</Eyebrow>
           <h1
-            className="font-semibold"
+            className="font-serif font-normal"
             style={{
-              fontSize: px(360),
+              fontSize: px(400),
               lineHeight: 0.8,
-              letterSpacing: "-0.075em",
+              letterSpacing: "-0.03em",
               marginTop: px(36),
             }}
           >
-            noctiva
+            idlora<span style={{ color: EMBER }}>.</span>
           </h1>
           <p
-            className="font-semibold"
-            style={{
-              fontSize: px(84),
-              letterSpacing: "-0.05em",
-              marginTop: px(40),
-            }}
+            className="font-serif"
+            style={{ fontSize: px(96), marginTop: px(40), lineHeight: 1 }}
           >
-            Cada noite <span className="text-[#d1fe49]">conta.</span>
+            Fica mais <em style={{ color: EMBER }}>um pouco.</em>
           </p>
         </div>
       </Slide>
@@ -269,19 +297,16 @@ export default function BrandPresentation() {
           ].map((item, index) => (
             <li
               key={item}
-              className="flex items-baseline border-t border-[#242a37]"
-              style={{ gap: px(24), paddingTop: px(20) }}
+              className="flex items-baseline border-t"
+              style={{ gap: px(24), paddingTop: px(20), borderColor: CLAY }}
             >
               <span
-                className="font-mono text-[#d1fe49]"
-                style={{ fontSize: px(18) }}
+                className="font-mono"
+                style={{ fontSize: px(18), color: TERRACOTTA }}
               >
                 {String(index + 3).padStart(2, "0")}
               </span>
-              <span
-                className="font-semibold"
-                style={{ fontSize: px(36), letterSpacing: "-0.03em" }}
-              >
+              <span className="font-serif" style={{ fontSize: px(44) }}>
                 {item}
               </span>
             </li>
@@ -296,23 +321,24 @@ export default function BrandPresentation() {
           <Eyebrow>03 — Manifesto</Eyebrow>
         </div>
         <p
-          className="relative mt-auto font-semibold"
+          className="relative mt-auto font-serif"
           style={{
-            fontSize: px(78),
+            fontSize: px(84),
             lineHeight: 1.04,
-            letterSpacing: "-0.045em",
+            letterSpacing: "-0.01em",
             marginBottom: px(90),
-            maxWidth: px(1560),
+            maxWidth: px(1600),
           }}
         >
-          Gerir casas é gerir um portfólio.{" "}
-          <span className="text-[#838b9b]">
-            Ocupação, preço, canais, risco. Merecia as ferramentas de uma mesa
-            de trading: dados ao segundo, decisões num clique, nada a esconder.
+          Uma boa estadia não se mede em noites vendidas.{" "}
+          <span style={{ color: MUTED }}>
+            Mede-se no momento em que o hóspede pensa «podíamos ficar mais um
+            dia». A Idlora trata de reservas, canais, pagamentos e check-in
+            sozinha —
           </span>{" "}
-          <span className="text-[#d1fe49]">
-            Para que cada noite renda o que vale.
-          </span>
+          <em style={{ color: TERRACOTTA }}>
+            para que quem gere tenha tempo para receber.
+          </em>
         </p>
       </Slide>
 
@@ -321,24 +347,28 @@ export default function BrandPresentation() {
         <Eyebrow>04 — Nome</Eyebrow>
         <div className="flex items-end justify-between">
           <h2
-            className="font-mono font-medium"
+            className="font-serif font-normal"
             style={{
-              fontSize: px(220),
-              letterSpacing: "-0.06em",
+              fontSize: px(260),
               lineHeight: 1,
-              marginTop: px(40),
+              marginTop: px(30),
             }}
           >
-            nocti<span className="text-[#838b9b]">·</span>
-            <span className="text-[#d1fe49]">va</span>
+            idl<span style={{ color: MUTED }}>·</span>
+            <span style={{ color: TERRACOTTA }}>ora</span>
           </h2>
           <p
-            className="text-right font-mono text-[#838b9b]"
-            style={{ fontSize: px(22), lineHeight: 1.7, marginBottom: px(30) }}
+            className="text-right font-mono"
+            style={{
+              fontSize: px(22),
+              lineHeight: 1.7,
+              marginBottom: px(40),
+              color: MUTED,
+            }}
           >
-            7 letras · 3 sílabas
+            6 letras · 3 sílabas
             <br />
-            /nɔkˈti.vɐ/
+            i-DLÓ-ra · idlora.com
           </p>
         </div>
         <div
@@ -347,12 +377,12 @@ export default function BrandPresentation() {
         >
           {[
             {
-              k: "nox, noctis",
-              v: "Do latim, noite. A unidade do negócio: cada noite vendida é receita, cada noite do hóspede é a experiência.",
+              k: "idle",
+              v: "Do inglês: em descanso, sem nada para fazer. É a promessa da estadia — aqui o tempo abranda.",
             },
             {
-              k: "-iva",
-              v: "De ativa e viva. Uma plataforma que trabalha enquanto dormes: sincroniza canais, cobra, envia e-mails, avisa.",
+              k: "-ora",
+              v: "De “hora” e “agora”: a hora de parar. Por trás, uma plataforma que trabalha sozinha para que isso aconteça.",
             },
             {
               k: "Universal",
@@ -368,48 +398,41 @@ export default function BrandPresentation() {
       </Slide>
 
       {/* 05 — Slogan e mote */}
-      <Slide n={5} section="Slogan e mote" tone="signal">
-        <Eyebrow className="text-[#0a0d06]">05 — Slogan e mote</Eyebrow>
+      <Slide n={5} section="Slogan e mote" tone="terracotta">
+        <Eyebrow color={PAPER}>05 — Slogan e mote</Eyebrow>
         <h2
-          className="mt-auto font-semibold"
-          style={{
-            fontSize: px(260),
-            lineHeight: 0.86,
-            letterSpacing: "-0.07em",
-          }}
+          className="mt-auto font-serif font-normal"
+          style={{ fontSize: px(280), lineHeight: 0.86 }}
         >
-          Cada noite
+          Fica mais
           <br />
-          conta.
+          <em>um pouco.</em>
         </h2>
         <div
-          className="flex items-end justify-between border-t border-[#0a0d06]/25"
+          className="flex items-end justify-between border-t"
           style={{
             marginTop: px(60),
             paddingTop: px(36),
             marginBottom: px(70),
+            borderColor: "rgba(250,247,242,0.3)",
           }}
         >
           <div>
-            <Eyebrow className="text-[#0a0d06]/60">Mote</Eyebrow>
+            <Eyebrow color="#f0cdbf">Mote</Eyebrow>
             <p
-              className="font-semibold"
-              style={{
-                fontSize: px(52),
-                letterSpacing: "-0.04em",
-                marginTop: px(12),
-              }}
+              className="font-serif"
+              style={{ fontSize: px(64), marginTop: px(12), lineHeight: 1 }}
             >
-              O terminal do alojamento local.
+              {BRAND.motto}
             </p>
           </div>
           <p
-            className="text-right font-mono opacity-60"
-            style={{ fontSize: px(20), lineHeight: 1.7 }}
+            className="text-right font-mono"
+            style={{ fontSize: px(20), lineHeight: 1.7, color: "#f0cdbf" }}
           >
-            EN · Every night counts.
+            EN · {BRAND.sloganEn}
             <br />
-            EN · The terminal for short-term rentals.
+            EN · {BRAND.mottoEn}
           </p>
         </div>
       </Slide>
@@ -422,19 +445,23 @@ export default function BrandPresentation() {
           <div className="relative">
             <BrandMark size={560} />
             <span
-              className="absolute border border-dashed border-[#d1fe49]/40"
-              style={{ inset: px(-40), borderRadius: px(40) }}
+              className="absolute border border-dashed"
+              style={{
+                inset: px(-40),
+                borderRadius: px(40),
+                borderColor: "rgba(163,70,42,0.45)",
+              }}
             />
           </div>
           <ul
-            className="absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[#838b9b]"
-            style={{ fontSize: px(20), lineHeight: 2.2 }}
+            className="absolute right-0 top-1/2 -translate-y-1/2 font-mono"
+            style={{ fontSize: px(20), lineHeight: 2.2, color: MUTED }}
           >
             <li>Grelha 32 × 32</li>
             <li>Raio do canto 9</li>
-            <li>Traço 2,6 · pontas redondas</li>
-            <li>Estrela ⌀ 4,2</li>
-            <li className="text-[#d1fe49]">Proteção = altura da estrela</li>
+            <li>Traço 2,4 · pontas redondas</li>
+            <li>Arco ⌀ 12 · luz ⌀ 3,9</li>
+            <li style={{ color: TERRACOTTA }}>Proteção = diâmetro da luz</li>
           </ul>
         </div>
       </Slide>
@@ -442,29 +469,29 @@ export default function BrandPresentation() {
       {/* 07 — Conceito */}
       <Slide n={7} section="Conceito">
         <Eyebrow>07 — Conceito</Eyebrow>
-        <Title>Um traço, uma estrela.</Title>
+        <Title>Uma porta, uma luz.</Title>
         <div
           className="mt-auto grid grid-cols-3"
           style={{ gap: px(28), marginBottom: px(80) }}
         >
           {[
             {
-              t: "N de noite",
-              d: "O N desenha-se num só traço contínuo, sem levantar a caneta. Simples o suficiente para 16 px.",
-              path: "M9.5 22.5V9.5L22.5 22.5",
-              star: false,
+              t: "A casa",
+              d: "Uma porta em arco, desenhada num só traço. A forma mais antiga de dizer “entra”. Simples o suficiente para 16 px.",
+              stem: false,
+              dot: false,
             },
             {
-              t: "Curva ascendente",
-              d: "O último segmento sobe, como a linha de receita num gráfico. Crescimento, não decoração.",
-              path: "M9.5 22.5V9.5L22.5 22.5V11.5",
-              star: false,
+              t: "O hóspede",
+              d: "Lá dentro, um i minúsculo: a inicial da marca e a pessoa que chega. Pequeno, humano, sem pressa.",
+              stem: true,
+              dot: false,
             },
             {
-              t: "A noite vendida",
-              d: "No topo, uma estrela em Sinal: cada noite reservada. O único ponto de cor do símbolo.",
-              path: "M9.5 22.5V9.5L22.5 22.5V11.5",
-              star: true,
+              t: "A luz acesa",
+              d: "O ponto do i, em terracota, é a luz que deixamos acesa à espera. O único ponto de cor do símbolo.",
+              stem: true,
+              dot: true,
             },
           ].map((step, index) => (
             <Panel key={step.t}>
@@ -479,33 +506,30 @@ export default function BrandPresentation() {
                   width="31"
                   height="31"
                   rx="9"
-                  fill="#090b10"
-                  stroke="#242a37"
+                  fill={INK}
                 />
                 <path
-                  d={step.path}
-                  stroke="#eef1f6"
-                  strokeWidth="2.6"
+                  d={step.stem ? `${MARK_ARCH}${MARK_STEM}` : MARK_ARCH}
+                  stroke={PAPER}
+                  strokeWidth="2.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {step.star && (
-                  <circle cx="22.5" cy="7.6" r="2.1" fill="#d1fe49" />
-                )}
+                {step.dot && <circle {...MARK_DOT} fill={EMBER} />}
               </svg>
               <p
-                className="font-mono text-[#d1fe49]"
-                style={{ fontSize: px(18), marginTop: px(36) }}
+                className="font-mono"
+                style={{
+                  fontSize: px(18),
+                  marginTop: px(36),
+                  color: TERRACOTTA,
+                }}
               >
                 0{index + 1}
               </p>
               <p
-                className="font-semibold"
-                style={{
-                  fontSize: px(40),
-                  letterSpacing: "-0.035em",
-                  marginTop: px(8),
-                }}
+                className="font-serif"
+                style={{ fontSize: px(48), marginTop: px(8), lineHeight: 1 }}
               >
                 {step.t}
               </p>
@@ -522,52 +546,46 @@ export default function BrandPresentation() {
         <div className="mt-auto grid grid-cols-3" style={{ gap: px(28) }}>
           {[
             {
-              label: "Principal · Noite",
-              bg: "#10131a",
-              ink: "#eef1f6",
+              label: "Principal · Papel",
+              bg: PAPER,
+              word: "text-[#1d1a16]",
               vars: {},
             },
             {
-              label: "Invertido · Névoa",
-              bg: "#eef1f6",
-              ink: "#090b10",
-              vars: {
-                "--nx-mark-bg": "#090b10",
-                "--nx-mark-rim": "transparent",
-              },
+              label: "Invertido · Tinta",
+              bg: INK,
+              word: "text-[#faf7f2] [&>span]:!text-[#e07a52]",
+              vars: MARK_ON_DARK_BG,
             },
             {
-              label: "Campanha · Sinal",
-              bg: "#d1fe49",
-              ink: "#0a0d06",
-              vars: {
-                "--nx-mark-bg": "#0a0d06",
-                "--nx-mark-rim": "transparent",
-              },
+              label: "Campanha · Terracota",
+              bg: TERRACOTTA,
+              word: "text-[#faf7f2] [&>span]:!text-[#faf7f2]",
+              vars: MARK_ON_DARK_BG,
             },
           ].map((variant) => (
             <div key={variant.label}>
               <div
-                className="grid place-items-center border border-[#242a37]"
+                className="grid place-items-center border"
                 style={
                   {
                     background: variant.bg,
+                    borderColor: CLAY,
                     height: px(330),
                     borderRadius: px(24),
                     ...variant.vars,
                   } as React.CSSProperties
                 }
               >
-                <span style={{ color: variant.ink }}>
-                  <BrandLogo size={84} />
-                </span>
+                <BrandLogo size={84} wordClassName={variant.word} />
               </div>
               <p
-                className="font-mono uppercase text-[#838b9b]"
+                className="font-mono uppercase"
                 style={{
                   fontSize: px(16),
                   letterSpacing: "0.16em",
                   marginTop: px(16),
+                  color: MUTED,
                 }}
               >
                 {variant.label}
@@ -587,19 +605,24 @@ export default function BrandPresentation() {
             >
               <BrandMark size={size} />
               <span
-                className="font-mono text-[#838b9b]"
-                style={{ fontSize: px(16) }}
+                className="font-mono"
+                style={{ fontSize: px(16), color: MUTED }}
               >
                 {size}px
               </span>
             </div>
           ))}
           <p
-            className="ml-auto text-[#a9b0bd]"
-            style={{ fontSize: px(22), maxWidth: px(560), lineHeight: 1.5 }}
+            className="ml-auto"
+            style={{
+              fontSize: px(22),
+              maxWidth: px(560),
+              lineHeight: 1.5,
+              color: MUTED,
+            }}
           >
-            Tamanho mínimo do símbolo: 16 px. Abaixo disso usa-se apenas a
-            estrela em Sinal.
+            Tamanho mínimo do símbolo: 16 px. Abaixo disso usa-se apenas a luz
+            em terracota.
           </p>
         </Panel>
       </Slide>
@@ -616,22 +639,26 @@ export default function BrandPresentation() {
             { t: "Rodar", style: { transform: "rotate(-18deg)" } },
             { t: "Esticar", style: { transform: "scaleX(1.5)" } },
             {
-              t: "Recolorir a estrela",
+              t: "Recolorir a luz",
               style: {},
-              vars: { "--nx-mark-accent": "#ff5d6e" },
+              vars: { "--nx-mark-accent": "#4f6a86" },
             },
             {
               t: "Sombras e efeitos",
-              style: { filter: "drop-shadow(12px 12px 0 #8f8cff) blur(0.6px)" },
+              style: {
+                filter: "drop-shadow(12px 12px 0 #c07a26) blur(0.6px)",
+              },
             },
           ].map((item) => (
             <div key={item.t}>
               <div
-                className="relative grid place-items-center overflow-hidden border border-[#242a37] bg-[#10131a]"
+                className="relative grid place-items-center overflow-hidden border"
                 style={
                   {
                     height: px(380),
                     borderRadius: px(24),
+                    background: LINEN,
+                    borderColor: CLAY,
                     ...(item.vars ?? {}),
                   } as React.CSSProperties
                 }
@@ -650,16 +677,16 @@ export default function BrandPresentation() {
                     y1="8"
                     x2="92"
                     y2="92"
-                    stroke="#ff5d6e"
+                    stroke="#b3261e"
                     strokeWidth="0.6"
                   />
                 </svg>
               </div>
               <p
-                className="flex items-center font-semibold"
-                style={{ fontSize: px(28), marginTop: px(20), gap: px(12) }}
+                className="flex items-center font-serif"
+                style={{ fontSize: px(34), marginTop: px(20), gap: px(12) }}
               >
-                <span className="text-[#ff5d6e]">✕</span>
+                <span style={{ color: "#b3261e" }}>✕</span>
                 {item.t}
               </p>
             </div>
@@ -670,31 +697,32 @@ export default function BrandPresentation() {
       {/* 10 — Cor */}
       <Slide n={10} section="Cor">
         <Eyebrow>10 — Cor</Eyebrow>
-        <Title size={96}>Noite e sinal.</Title>
-        <Body className="text-[#a9b0bd]" size={24}>
-          Fundos profundos para os dados respirarem. Uma só cor de sinal para
-          tudo o que é ação — se brilha, clica-se.
+        <Title size={96}>Papel e terracota.</Title>
+        <Body size={24}>
+          Fundos de papel quente para os dados respirarem. Uma só cor de marca
+          para tudo o que é ação — se é terracota, clica-se.
         </Body>
         <div
           className="mt-auto grid grid-cols-8 grid-rows-2"
-          style={{ gap: px(16), marginBottom: px(80), height: px(500) }}
+          style={{ gap: px(16), marginBottom: px(80), height: px(480) }}
         >
           {COLORS.map((color) => (
             <div
               key={color.name}
-              className={`flex flex-col justify-between border border-white/5 ${"big" in color ? "col-span-2 row-span-2" : "wide" in color ? "col-span-2" : ""}`}
+              className={`flex flex-col justify-between border ${"big" in color ? "col-span-2 row-span-2" : "wide" in color ? "col-span-2" : ""}`}
               style={{
                 background: color.hex,
                 color: color.ink,
+                borderColor: "rgba(29,26,22,0.1)",
                 borderRadius: px(20),
                 padding: px(24),
               }}
             >
               <p
-                className="font-semibold"
+                className="font-serif"
                 style={{
-                  fontSize: px("big" in color ? 44 : 26),
-                  letterSpacing: "-0.03em",
+                  fontSize: px("big" in color ? 56 : 32),
+                  lineHeight: 1,
                 }}
               >
                 {color.name}
@@ -719,58 +747,49 @@ export default function BrandPresentation() {
           style={{ gap: px(28), marginBottom: px(80) }}
         >
           <Panel>
-            <Eyebrow className="text-[#838b9b]">Geist · Semibold · −5%</Eyebrow>
+            <Eyebrow color={MUTED}>Instrument Serif · títulos</Eyebrow>
             <p
-              className="font-semibold"
-              style={{
-                fontSize: px(260),
-                lineHeight: 0.9,
-                letterSpacing: "-0.06em",
-                marginTop: px(30),
-              }}
+              className="font-serif"
+              style={{ fontSize: px(280), lineHeight: 0.9, marginTop: px(30) }}
             >
-              Aa
+              Aa <em style={{ color: TERRACOTTA }}>Aa</em>
             </p>
             <p
-              className="font-semibold"
-              style={{
-                fontSize: px(46),
-                letterSpacing: "-0.04em",
-                marginTop: px(24),
-              }}
+              className="font-serif"
+              style={{ fontSize: px(56), marginTop: px(24), lineHeight: 1 }}
             >
-              Reservas, hóspedes e receita.
+              Fica mais <em style={{ color: TERRACOTTA }}>um pouco.</em>
             </p>
             <Body size={22}>
-              Títulos em Semibold com tracking negativo. Corpo em Regular a 14
-              px na interface. Uma só família para tudo o que se lê.
+              Títulos e momentos de marca em Regular; o itálico em terracota
+              marca a palavra que importa.
             </Body>
           </Panel>
           <Panel>
-            <Eyebrow className="text-[#838b9b]">Geist Mono · dados</Eyebrow>
+            <Eyebrow color={MUTED}>Inter Tight · interface e dados</Eyebrow>
             <div
-              className="font-mono"
+              className="font-mono tabular-nums"
               style={{ fontSize: px(30), marginTop: px(36) }}
             >
               {[
-                ["ADR", "€ 128,40", ""],
-                ["OCUPAÇÃO", "▲ 84,2%", "text-[#3ee09a]"],
-                ["REVPAR", "€ 108,11", ""],
-                ["CANCEL.", "▼ 2,1%", "text-[#ff5d6e]"],
-                ["CHECK-IN", "15:00", ""],
+                ["ADR", "€ 128,40", INK],
+                ["OCUPAÇÃO", "▲ 84,2%", "#2f7a3a"],
+                ["REVPAR", "€ 108,11", INK],
+                ["CANCEL.", "▼ 2,1%", "#b3261e"],
+                ["CHECK-IN", "16:00", INK],
               ].map(([k, v, c]) => (
                 <p
                   key={k}
-                  className="flex justify-between border-b border-[#242a37]"
-                  style={{ padding: `${px(16)} 0` }}
+                  className="flex justify-between border-b"
+                  style={{ padding: `${px(16)} 0`, borderColor: CLAY }}
                 >
-                  <span className="text-[#838b9b]">{k}</span>
-                  <span className={c}>{v}</span>
+                  <span style={{ color: MUTED }}>{k}</span>
+                  <span style={{ color: c }}>{v}</span>
                 </p>
               ))}
             </div>
             <Body size={20}>
-              Números tabulares que não dançam quando mudam.
+              Algarismos tabulares que não dançam quando mudam.
             </Body>
           </Panel>
         </div>
@@ -779,7 +798,7 @@ export default function BrandPresentation() {
       {/* 12 — Interface */}
       <Slide n={12} section="Interface">
         <Eyebrow>12 — Interface</Eyebrow>
-        <Title size={96}>Mesa de operações.</Title>
+        <Title size={96}>Calma à superfície.</Title>
         <div className="mt-auto grid grid-cols-4" style={{ gap: px(20) }}>
           {[
             ["Receita", "€ 48 210", "▲ 12,4%"],
@@ -787,26 +806,30 @@ export default function BrandPresentation() {
             ["Reservas", "312", "▼ 1,8%"],
             ["RevPAR", "€ 108", "▲ 9,6%"],
           ].map(([label, value, delta]) => (
-            <Panel key={label} style={{ padding: px(32) }}>
+            <Panel key={label} style={{ padding: px(32), background: PAPER }}>
               <p
-                className="font-mono uppercase text-[#838b9b]"
-                style={{ fontSize: px(14), letterSpacing: "0.16em" }}
+                className="font-mono uppercase"
+                style={{
+                  fontSize: px(14),
+                  letterSpacing: "0.16em",
+                  color: MUTED,
+                }}
               >
                 {label}
               </p>
               <p
-                className="font-semibold"
-                style={{
-                  fontSize: px(60),
-                  letterSpacing: "-0.045em",
-                  marginTop: px(20),
-                }}
+                className="font-serif"
+                style={{ fontSize: px(72), marginTop: px(16), lineHeight: 1 }}
               >
                 {value}
               </p>
               <p
-                className={`font-mono ${delta.startsWith("▼") ? "text-[#ff5d6e]" : "text-[#3ee09a]"}`}
-                style={{ fontSize: px(18), marginTop: px(14) }}
+                className="font-mono"
+                style={{
+                  fontSize: px(18),
+                  marginTop: px(14),
+                  color: delta.startsWith("▼") ? "#b3261e" : "#2f7a3a",
+                }}
               >
                 {delta}
               </p>
@@ -814,11 +837,16 @@ export default function BrandPresentation() {
           ))}
         </div>
         <Panel
-          style={{ marginTop: px(20), marginBottom: px(70), padding: px(32) }}
+          style={{
+            marginTop: px(20),
+            marginBottom: px(70),
+            padding: px(32),
+            background: PAPER,
+          }}
         >
           <div
-            className="flex justify-between font-mono uppercase text-[#838b9b]"
-            style={{ fontSize: px(14), letterSpacing: "0.16em" }}
+            className="flex justify-between font-mono uppercase"
+            style={{ fontSize: px(14), letterSpacing: "0.16em", color: MUTED }}
           >
             <span>Receita · últimos 12 meses</span>
             <span>Valores ilustrativos</span>
@@ -830,8 +858,8 @@ export default function BrandPresentation() {
           >
             <defs>
               <linearGradient id="deck-area" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#d1fe49" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#d1fe49" stopOpacity="0" />
+                <stop offset="0%" stopColor={TERRACOTTA} stopOpacity="0.22" />
+                <stop offset="100%" stopColor={TERRACOTTA} stopOpacity="0" />
               </linearGradient>
             </defs>
             {[30, 60, 90].map((y) => (
@@ -841,7 +869,7 @@ export default function BrandPresentation() {
                 x2="600"
                 y1={y}
                 y2={y}
-                stroke="#242a37"
+                stroke={CLAY}
                 strokeDasharray="3 5"
                 vectorEffect="non-scaling-stroke"
               />
@@ -853,14 +881,14 @@ export default function BrandPresentation() {
             <path
               d="M0 100 L50 90 L100 95 L150 75 L200 80 L250 62 L300 67 L350 48 L400 53 L450 34 L500 39 L550 22 L600 15"
               fill="none"
-              stroke="#d1fe49"
+              stroke={TERRACOTTA}
               strokeWidth="2.5"
               vectorEffect="non-scaling-stroke"
             />
             <path
               d="M0 108 L100 101 L200 94 L300 86 L400 78 L500 70 L600 62"
               fill="none"
-              stroke="#8f8cff"
+              stroke="#4f6a86"
               strokeWidth="1.5"
               strokeDasharray="5 5"
               vectorEffect="non-scaling-stroke"
@@ -893,14 +921,14 @@ export default function BrandPresentation() {
               "O ponto vivo confirma que o sistema está ligado.",
             ],
             [
-              "Aresta de luz",
+              "Elevação",
               "260 ms",
-              "Cartões elevam-se 2 px; uma linha de Sinal percorre o topo.",
+              "Cartões elevam-se 2 px; uma linha de terracota percorre o topo.",
             ],
             [
-              "Traço",
-              "1,3 s · uma vez",
-              "O símbolo desenha-se e a estrela acende no fim.",
+              "Porta",
+              "1,5 s · uma vez",
+              "A porta desenha-se, o i entra e a luz acende no fim.",
             ],
           ].map(([name, spec, text]) => (
             <Panel key={name}>
@@ -912,24 +940,24 @@ export default function BrandPresentation() {
                 <path
                   d="M0 55 C 70 55, 70 5, 200 5"
                   fill="none"
-                  stroke="#d1fe49"
+                  stroke={TERRACOTTA}
                   strokeWidth="2"
                 />
-                <line x1="0" x2="200" y1="55" y2="55" stroke="#242a37" />
+                <line x1="0" x2="200" y1="55" y2="55" stroke={CLAY} />
               </svg>
               <p
-                className="font-semibold"
-                style={{
-                  fontSize: px(36),
-                  letterSpacing: "-0.03em",
-                  marginTop: px(24),
-                }}
+                className="font-serif"
+                style={{ fontSize: px(44), marginTop: px(24), lineHeight: 1 }}
               >
                 {name}
               </p>
               <p
-                className="font-mono text-[#d1fe49]"
-                style={{ fontSize: px(16), marginTop: px(6) }}
+                className="font-mono"
+                style={{
+                  fontSize: px(16),
+                  marginTop: px(8),
+                  color: TERRACOTTA,
+                }}
               >
                 {spec} · ease-out-expo
               </p>
@@ -946,22 +974,22 @@ export default function BrandPresentation() {
         <div className="mt-auto grid grid-cols-3" style={{ gap: px(20) }}>
           {[
             [
-              "Preciso",
-              "Números primeiro, adjetivos depois. “3 check-ins hoje”, não “um dia movimentado”.",
-            ],
-            [
               "Calmo",
               "Avisamos só o que pede ação — e dizemos qual. Sem pontos de exclamação.",
             ],
             [
-              "Confiante",
-              "Frases curtas, imperativo, tratamento por tu. Zero jargão técnico.",
+              "Caloroso",
+              "Falamos como um bom anfitrião: tratamento por tu, frases curtas, zero jargão.",
+            ],
+            [
+              "Preciso",
+              "Números primeiro, adjetivos depois. “3 check-ins hoje”, não “um dia movimentado”.",
             ],
           ].map(([trait, text]) => (
             <Panel key={trait}>
               <p
-                className="font-semibold"
-                style={{ fontSize: px(52), letterSpacing: "-0.04em" }}
+                className="font-serif"
+                style={{ fontSize: px(64), lineHeight: 1 }}
               >
                 {trait}
               </p>
@@ -974,27 +1002,14 @@ export default function BrandPresentation() {
           style={{ gap: px(20), marginTop: px(20), marginBottom: px(70) }}
         >
           <Panel>
-            <Eyebrow className="text-[#3ee09a]">Sim</Eyebrow>
-            <p
-              style={{
-                fontSize: px(34),
-                marginTop: px(16),
-                letterSpacing: "-0.02em",
-              }}
-            >
+            <Eyebrow color="#2f7a3a">Sim</Eyebrow>
+            <p style={{ fontSize: px(34), marginTop: px(16) }}>
               “2 reservas por pagar. Envia o link agora.”
             </p>
           </Panel>
           <Panel>
-            <Eyebrow className="text-[#ff5d6e]">Não</Eyebrow>
-            <p
-              className="text-[#838b9b]"
-              style={{
-                fontSize: px(34),
-                marginTop: px(16),
-                letterSpacing: "-0.02em",
-              }}
-            >
+            <Eyebrow color="#b3261e">Não</Eyebrow>
+            <p style={{ fontSize: px(34), marginTop: px(16), color: MUTED }}>
               “Atenção! Foram detetadas inconsistências nos pagamentos.”
             </p>
           </Panel>
@@ -1020,8 +1035,12 @@ export default function BrandPresentation() {
               <BrandMark size={56} />
             </div>
             <p
-              className="font-mono uppercase text-[#838b9b]"
-              style={{ fontSize: px(15), letterSpacing: "0.16em" }}
+              className="font-mono uppercase"
+              style={{
+                fontSize: px(15),
+                letterSpacing: "0.16em",
+                color: MUTED,
+              }}
             >
               Ícone de app · favicon
             </p>
@@ -1029,54 +1048,59 @@ export default function BrandPresentation() {
           {/* Cartão de visita */}
           <div className="flex flex-col" style={{ gap: px(20) }}>
             <div
-              className="relative flex flex-col justify-between overflow-hidden border border-[#242a37] bg-[#10131a]"
-              style={{
-                aspectRatio: "85 / 55",
-                borderRadius: px(18),
-                padding: px(40),
-              }}
+              className="relative flex flex-col justify-between overflow-hidden"
+              style={
+                {
+                  aspectRatio: "85 / 55",
+                  borderRadius: px(18),
+                  padding: px(40),
+                  background: INK,
+                  color: PAPER,
+                  ...MARK_ON_DARK_BG,
+                } as React.CSSProperties
+              }
             >
-              <div
-                aria-hidden
-                className="absolute rounded-full"
+              <Glow
                 style={{
                   right: px(-120),
                   top: px(-120),
                   width: px(420),
                   height: px(420),
-                  background:
-                    "radial-gradient(circle, rgba(143,140,255,0.3), transparent 65%)",
                 }}
+                color="rgba(224,122,82,0.3)"
               />
               <BrandLogo
                 size={46}
-                wordClassName="text-[#eef1f6]"
+                wordClassName="text-[#faf7f2] [&>span]:!text-[#e07a52]"
                 className="relative"
               />
               <div className="relative">
-                <p
-                  className="font-semibold"
-                  style={{ fontSize: px(30), letterSpacing: "-0.03em" }}
-                >
-                  Gestão de alojamentos
+                <p className="font-serif" style={{ fontSize: px(36) }}>
+                  Alojamento local, sem pressa.
                 </p>
                 <p
-                  className="font-mono text-[#838b9b]"
-                  style={{ fontSize: px(16), marginTop: px(8) }}
+                  className="font-mono"
+                  style={{
+                    fontSize: px(16),
+                    marginTop: px(8),
+                    color: "#a89f92",
+                  }}
                 >
-                  Cada noite conta.
+                  idlora.com
                 </p>
               </div>
             </div>
             <div
-              className="flex items-center justify-center bg-[#d1fe49] text-[#0a0d06]"
-              style={{ height: px(110), borderRadius: px(18) }}
+              className="flex items-center justify-center"
+              style={{
+                height: px(110),
+                borderRadius: px(18),
+                background: TERRACOTTA,
+                color: PAPER,
+              }}
             >
-              <p
-                className="font-semibold"
-                style={{ fontSize: px(40), letterSpacing: "-0.04em" }}
-              >
-                Cada noite conta.
+              <p className="font-serif" style={{ fontSize: px(48) }}>
+                Fica mais <em>um pouco.</em>
               </p>
             </div>
           </div>
@@ -1086,21 +1110,25 @@ export default function BrandPresentation() {
             style={{ gap: px(36) }}
           >
             <div
-              className="grid place-items-center rounded-full bg-[#d1fe49]"
+              className="grid place-items-center rounded-full"
               style={
                 {
                   width: px(230),
                   height: px(230),
-                  "--nx-mark-bg": "#0a0d06",
-                  "--nx-mark-rim": "transparent",
+                  background: TERRACOTTA,
+                  ...MARK_ON_DARK_BG,
                 } as React.CSSProperties
               }
             >
               <BrandMark size={130} />
             </div>
             <p
-              className="font-mono uppercase text-[#838b9b]"
-              style={{ fontSize: px(15), letterSpacing: "0.16em" }}
+              className="font-mono uppercase"
+              style={{
+                fontSize: px(15),
+                letterSpacing: "0.16em",
+                color: MUTED,
+              }}
             >
               Avatar · redes sociais
             </p>
@@ -1109,41 +1137,39 @@ export default function BrandPresentation() {
       </Slide>
 
       {/* 16 — Fecho */}
-      <Slide n={16}>
-        <Grid />
-        <div
-          aria-hidden
-          className="absolute left-1/2 top-1/2 rounded-full"
+      <Slide n={16} tone="ink">
+        <Grid color="rgba(250,247,242,0.04)" />
+        <Glow
           style={{
+            left: "50%",
+            top: "50%",
             width: px(1200),
             height: px(1200),
             transform: "translate(-50%, -50%)",
-            background:
-              "radial-gradient(circle, rgba(209,254,73,0.14), transparent 60%)",
           }}
+          color="rgba(224,122,82,0.18)"
         />
-        <div className="relative flex flex-1 flex-col items-center justify-center text-center">
+        <div
+          className="relative flex flex-1 flex-col items-center justify-center text-center"
+          style={MARK_ON_DARK_BG}
+        >
           <BrandMark size={200} />
           <p
-            className="font-semibold"
-            style={{
-              fontSize: px(150),
-              letterSpacing: "-0.065em",
-              lineHeight: 0.9,
-              marginTop: px(70),
-            }}
+            className="font-serif"
+            style={{ fontSize: px(170), lineHeight: 0.9, marginTop: px(70) }}
           >
-            Cada noite <span className="text-[#d1fe49]">conta.</span>
+            Fica mais <em style={{ color: EMBER }}>um pouco.</em>
           </p>
           <p
-            className="font-mono uppercase text-[#838b9b]"
+            className="font-mono uppercase"
             style={{
               fontSize: px(20),
               letterSpacing: "0.2em",
               marginTop: px(44),
+              color: "#a89f92",
             }}
           >
-            {BRAND.motto}
+            {BRAND.motto} · idlora.com
           </p>
         </div>
       </Slide>

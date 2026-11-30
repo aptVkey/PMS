@@ -1,7 +1,7 @@
 // Configuração do website público (/site). Edita aqui o nome, os textos e os
 // contactos — os campos de contacto a `null` simplesmente não aparecem.
 export const SITE = {
-  name: "Estadia Direta",
+  name: "Idlora",
   tagline: "Casas para ficar · Reserva direta",
   heroTitle: "Casas onde o tempo abranda.",
   heroSubtitle:

@@ -36,13 +36,12 @@ export default function LoginPage() {
             {BRAND.motto}
           </p>
           <h1 className="font-serif text-[clamp(60px,7vw,112px)] font-normal leading-[0.92] tracking-[-0.02em]">
-            Cada noite
+            Fica mais
             <br />
-            <em className="text-action">conta.</em>
+            <em className="text-action">um pouco.</em>
           </h1>
           <p className="mt-8 max-w-md text-[16px] leading-relaxed text-ink-muted">
-            {BRAND.description} Feito para quem gere alojamento local como quem
-            gere um portfólio.
+            {BRAND.description} Para quem gere casas e quer tempo para receber.
           </p>
         </div>
 
@@ -68,8 +67,8 @@ export default function LoginPage() {
         <div className="nx-page w-full max-w-sm">
           <div className="mb-10 md:hidden">
             <BrandLogo size={32} animated wordClassName="text-ink" />
-            <p className="mt-6 text-[40px] font-semibold leading-none tracking-[-0.055em]">
-              Cada noite <span className="nx-gradient-text">conta.</span>
+            <p className="mt-6 font-serif text-[44px] leading-none">
+              Fica mais <em className="text-action">um pouco.</em>
             </p>
           </div>
 

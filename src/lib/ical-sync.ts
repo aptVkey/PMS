@@ -162,7 +162,7 @@ export async function syncIcalFeed(
   let icsText: string;
   try {
     const response = await fetch(feed.feed_url, {
-      headers: { "User-Agent": "Noctiva-iCal-Sync/1.0" },
+      headers: { "User-Agent": "Idlora-iCal-Sync/1.0" },
       // Uma feed lenta ou pendurada não pode travar as restantes — a rota
       // que chama syncAllIcalFeeds() processa os feeds um a um.
       signal: AbortSignal.timeout(15_000),

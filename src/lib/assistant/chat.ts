@@ -33,7 +33,7 @@ function systemPrompt(permissions: PermissionKey[], hasTools: boolean) {
   }).format(new Date());
 
   return [
-    "És o assistente do backoffice de uma gestão de alojamento local (a plataforma Noctiva, um PMS). Respondes em português de Portugal, de forma curta e direta.",
+    "És o assistente do backoffice de uma gestão de alojamento local (a plataforma Idlora, um PMS). Respondes em português de Portugal, de forma curta e direta.",
     `Hoje é ${weekday}, ${today} (fuso Europe/Lisbon). Resolve datas relativas ("amanhã", "este mês", "semana passada") a partir daí.`,
     "Só podes ler dados através das ferramentas fornecidas; não tens acesso a mais nada. Nunca inventes valores, nomes, datas ou comodidades: se uma ferramenta não devolver o que foi pedido, diz que não consta do sistema.",
     "Para perguntas de comodidades (ex.: piscina), consulta get_properties_info e responde só com base nas comodidades e descrições devolvidas; se não constar, diz que não está registado.",

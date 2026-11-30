@@ -100,7 +100,7 @@ export function AssistantWidget() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Abrir Noctiva IA"
+          aria-label="Abrir Idlora IA"
           // Posição também por estilo direto: não depende da cache de CSS do
           // servidor de desenvolvimento (já apareceu no canto errado por isso).
           style={{ position: "fixed", right: 20, bottom: 20 }}
@@ -113,7 +113,7 @@ export function AssistantWidget() {
       {open && (
         <section
           role="dialog"
-          aria-label="Noctiva IA"
+          aria-label="Idlora IA"
           className="fixed inset-x-0 bottom-0 z-40 flex h-[85svh] flex-col rounded-t-2xl border border-border bg-canvas shadow-popover sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[600px] sm:max-h-[calc(100svh-2.5rem)] sm:w-[600px] sm:max-w-[calc(100vw-2.5rem)] sm:rounded-2xl"
         >
           <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
@@ -123,7 +123,7 @@ export function AssistantWidget() {
               </span>
               <div>
                 <p className="text-body font-bold text-ink">
-                  Noctiva <span className="nx-gradient-text">IA</span>
+                  Idlora <span className="nx-gradient-text">IA</span>
                 </p>
                 <p className="text-[11px] text-ink-subdued">
                   Pergunta sobre reservas, faturação e alojamentos

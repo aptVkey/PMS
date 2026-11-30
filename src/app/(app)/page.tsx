@@ -218,7 +218,7 @@ export default async function DashboardPage() {
           <h1 className="text-[24px] font-bold text-ink">Visão geral</h1>
           <p className="mt-1 text-body text-ink-muted">
             Reservas, equipa e alojamentos num só ecrã.{" "}
-            <span className="text-ink">Cada noite conta.</span>
+            <span className="text-ink">Fica mais um pouco.</span>
           </p>
         </div>
         <span className="flex items-center gap-2 rounded-md border border-border bg-canvas px-3 py-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
@@ -253,7 +253,7 @@ export default async function DashboardPage() {
             </p>
             <p className="text-[12px] text-ink-muted">
               Há reservas dos canais (Booking, Airbnb, VRBO) que se sobrepõem a
-              reservas da Noctiva. Toca para ver e resolver.
+              reservas da Idlora. Toca para ver e resolver.
             </p>
           </div>
         </Link>

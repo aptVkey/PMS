@@ -99,7 +99,7 @@ export function IntegracoesClient({
       <div>
         <h1 className="text-[24px] font-bold text-ink">Integrações</h1>
         <p className="mt-1 text-body text-ink-muted">
-          Liga a Noctiva a pagamentos e outras ferramentas. Canais de reserva e
+          Liga a Idlora a pagamentos e outras ferramentas. Canais de reserva e
           obrigações legais (SIBA) configuram-se dentro de cada alojamento, em
           Alojamentos.
         </p>

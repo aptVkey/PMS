@@ -330,7 +330,7 @@ function ConflictsPanel({
                     }${c.blocking.channel ? ` · ${c.blocking.channel}` : ""}, ${formatDateLabel(
                       c.blocking.check_in,
                     )} → ${formatDateLabel(c.blocking.check_out)}.`
-                  : "Colide com uma reserva da Noctiva."}
+                  : "Colide com uma reserva da Idlora."}
               </p>
               {c.same_dates && (
                 <p className="mt-0.5 text-[12px] text-ink-subdued">
@@ -443,7 +443,7 @@ export function CanaisClient({
         <p className="max-w-3xl text-body text-ink-muted">
           Importa as reservas da Booking.com, Airbnb ou VRBO para o calendário
           deste alojamento e exporta as ocupadas para os outros canais não
-          venderem essas noites. A Noctiva lê os feeds de 15 em 15 minutos; o atraso
+          venderem essas noites. A Idlora lê os feeds de 15 em 15 minutos; o atraso
           do lado de cada plataforma (a ler o teu calendário) depende delas e
           pode ser maior. O iCal só leva datas, nunca preços.
         </p>

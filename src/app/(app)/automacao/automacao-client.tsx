@@ -215,8 +215,8 @@ export function AutomacaoClient({
             Automações da operação
           </h2>
           <p className="mt-1 text-body text-ink-muted">
-            Tudo o que a Noctiva faz sozinha, se está a funcionar e quando
-            correu pela última vez.
+            Tudo o que a Idlora faz sozinha, se está a funcionar e quando correu
+            pela última vez.
           </p>
         </div>
 
@@ -422,7 +422,7 @@ function Header() {
     <div>
       <h1 className="text-[24px] font-bold text-ink">Automação</h1>
       <p className="mt-1 text-body text-ink-muted">
-        O que a Noctiva faz sozinha por ti — e se está tudo a funcionar.
+        O que a Idlora faz sozinha por ti — e se está tudo a funcionar.
       </p>
     </div>
   );

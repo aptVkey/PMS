@@ -21,7 +21,7 @@ export function buildIcsExport(bookings: ExportableBooking[]): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Noctiva//iCal Export//PT",
+    "PRODID:-//Idlora//iCal Export//PT",
     "CALSCALE:GREGORIAN",
   ];
 

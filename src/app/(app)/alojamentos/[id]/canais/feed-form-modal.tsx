@@ -20,7 +20,7 @@ const labelClasses = "text-body font-semibold text-ink";
 
 // Assistente de ligação a um canal em dois passos:
 //  1. colar o link de calendário do canal (importar reservas);
-//  2. colar o link da Noctiva no canal (bloquear as datas ocupadas).
+//  2. colar o link da Idlora no canal (bloquear as datas ocupadas).
 export function FeedFormModal({
   propertyId,
   room,
@@ -98,7 +98,7 @@ export function FeedFormModal({
           {justCreated ? (
             <div className="flex items-center gap-2 rounded-lg bg-success/10 px-4 py-3 text-body font-semibold text-success">
               <CheckCircle2 className="h-5 w-5 shrink-0" strokeWidth={2} />
-              Passo 1 feito: a Noctiva vai ler as reservas do canal ({displayName})
+              Passo 1 feito: a Idlora vai ler as reservas do canal ({displayName})
               de 15 em 15 minutos.
             </div>
           ) : (

@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { moloniAuthorizeUrl, moloniRedirectUri } from "@/lib/moloni";
 
 // Início da ligação ao Moloni: leva o administrador ao login do próprio
-// Moloni (a password nunca passa pela Noctiva). Um cookie de curta duração
+// Moloni (a password nunca passa pela Idlora). Um cookie de curta duração
 // prova, no regresso, que foi este browser que iniciou o pedido.
 export async function GET() {
   const base = await appUrl();

@@ -14,35 +14,26 @@ export const metadata: Metadata = {
 };
 
 const COLORS = [
-  { name: "Noite", hex: "#090B10", role: "Fundo da aplicação", ink: "#eef1f6" },
+  { name: "Papel", hex: "#FAF7F2", role: "Fundo da aplicação", ink: "#1d1a16" },
+  { name: "Linho", hex: "#F1EBE2", role: "Superfícies", ink: "#1d1a16" },
+  { name: "Areia", hex: "#E8DFD2", role: "Painéis e realces", ink: "#1d1a16" },
   {
-    name: "Painel",
-    hex: "#10131A",
-    role: "Cartões e superfícies",
-    ink: "#eef1f6",
-  },
-  {
-    name: "Grafite",
-    hex: "#242A37",
+    name: "Argila",
+    hex: "#DDD2C2",
     role: "Arestas e divisórias",
-    ink: "#eef1f6",
+    ink: "#1d1a16",
   },
-  { name: "Névoa", hex: "#EEF1F6", role: "Texto principal", ink: "#090b10" },
+  { name: "Tinta", hex: "#1D1A16", role: "Texto principal", ink: "#faf7f2" },
   {
-    name: "Sinal",
-    hex: "#D1FE49",
+    name: "Terracota",
+    hex: "#A3462A",
     role: "Marca · ação · foco",
-    ink: "#0a0d06",
+    ink: "#ffffff",
   },
-  {
-    name: "Aurora",
-    hex: "#8F8CFF",
-    role: "Acento secundário · dados",
-    ink: "#0a0d06",
-  },
-  { name: "Âmbar", hex: "#FFB547", role: "Pendente · atenção", ink: "#1d1505" },
-  { name: "Maré", hex: "#3EE09A", role: "Sucesso · receita", ink: "#04140c" },
-  { name: "Brasa", hex: "#FF5D6E", role: "Erro · cancelado", ink: "#1a0508" },
+  { name: "Ocre", hex: "#C07A26", role: "Destaque · pendente", ink: "#ffffff" },
+  { name: "Ardósia", hex: "#4F6A86", role: "Dados · em curso", ink: "#ffffff" },
+  { name: "Folha", hex: "#2F7A3A", role: "Sucesso · receita", ink: "#ffffff" },
+  { name: "Brasa", hex: "#B3261E", role: "Erro · cancelado", ink: "#ffffff" },
 ];
 
 // Valores ilustrativos para a demonstração do gráfico de receita.
@@ -70,16 +61,16 @@ const SAMPLE_REVENUE: RevenuePoint[] = [
 
 const VOICE = [
   {
-    trait: "Preciso",
-    text: "Números primeiro, adjetivos depois. Dizemos “3 check-ins hoje”, não “um dia movimentado”.",
-  },
-  {
     trait: "Calmo",
     text: "Operação a correr não é motivo de alarme. Avisamos só o que pede ação — e dizemos qual.",
   },
   {
-    trait: "Confiante",
-    text: "Frases curtas, verbos no imperativo, zero jargão técnico. Quem gere casas não tem tempo a perder.",
+    trait: "Caloroso",
+    text: "Falamos como um bom anfitrião: tratamento por tu, frases curtas, nunca jargão técnico.",
+  },
+  {
+    trait: "Preciso",
+    text: "Números primeiro, adjetivos depois. Dizemos “3 check-ins hoje”, não “um dia movimentado”.",
   },
 ];
 
@@ -95,14 +86,14 @@ const MOTION = [
     text: "O ponto vivo confirma que o sistema está ligado — o batimento da operação.",
   },
   {
-    name: "Aresta de luz",
+    name: "Elevação",
     spec: "260 ms · hover",
-    text: "Os cartões elevam-se 2 px e uma linha de Sinal percorre o topo.",
+    text: "Os cartões elevam-se 2 px e uma linha de terracota percorre o topo.",
   },
   {
-    name: "Traço",
-    spec: "1,3 s · uma vez",
-    text: "O símbolo desenha-se num só traço e a estrela acende no fim.",
+    name: "Porta",
+    spec: "1,5 s · uma vez",
+    text: "A porta desenha-se, o i entra e a luz acende no fim.",
   },
 ];
 
@@ -124,7 +115,7 @@ function Section({
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-action">
             {index}
           </p>
-          <h2 className="mt-3 text-[34px] font-semibold leading-none tracking-[-0.05em] md:text-[44px]">
+          <h2 className="mt-3 font-serif text-[40px] font-normal leading-none tracking-[-0.01em] md:text-[52px]">
             {title}
           </h2>
           <p className="mt-4 max-w-[260px] text-[14px] leading-relaxed text-ink-subdued">
@@ -149,7 +140,7 @@ export default function BrandPage() {
         <BrandLogo size={28} wordClassName="text-ink" />
         <div className="flex items-center gap-4">
           <span className="hidden font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subdued sm:inline">
-            Brand book · v1.0 · 2026
+            Brand book · v2.0 · 2026
           </span>
           <Link
             href="/marca/apresentacao"
@@ -158,7 +149,7 @@ export default function BrandPage() {
             Apresentação
           </Link>
           <a
-            href="/brand/noctiva-brand-book.pdf"
+            href="/brand/idlora-brand-book.pdf"
             download
             className="rounded-pill bg-action px-4 py-2 text-[12px] font-semibold text-on-primary transition-colors hover:bg-action-hover"
           >
@@ -178,19 +169,19 @@ export default function BrandPage() {
         <section className="relative flex min-h-[78svh] flex-col justify-center py-16">
           <div
             aria-hidden
-            className="pointer-events-none absolute right-[-10%] top-1/2 -z-10 h-[680px] w-[680px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(209,254,73,0.12),transparent_60%)] blur-2xl"
+            className="pointer-events-none absolute right-[-10%] top-1/2 -z-10 h-[680px] w-[680px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(192,122,38,0.16),transparent_60%)] blur-2xl"
           />
           <div className="nx-page flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-subdued">
                 <span className="nx-live !h-1.5 !w-1.5" />
-                PMS · CRM · Motor de reservas
+                PMS · CRM · Reservas diretas
               </p>
-              <h1 className="mt-6 text-[clamp(72px,15vw,220px)] font-semibold leading-[0.82] tracking-[-0.075em]">
-                noctiva
+              <h1 className="mt-6 font-serif text-[clamp(88px,17vw,260px)] font-normal leading-[0.8] tracking-[-0.03em]">
+                idlora<span className="text-action">.</span>
               </h1>
-              <p className="mt-8 text-[clamp(28px,4vw,52px)] font-semibold leading-none tracking-[-0.05em]">
-                <span className="nx-gradient-text">{BRAND.slogan}</span>
+              <p className="mt-8 font-serif text-[clamp(32px,4.4vw,60px)] leading-none">
+                <em className="text-action">{BRAND.slogan}</em>
               </p>
               <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-ink-muted">
                 {BRAND.motto} {BRAND.description}
@@ -199,8 +190,8 @@ export default function BrandPage() {
             <BrandMark
               size={176}
               animated
-              title="Símbolo Noctiva"
-              className="shrink-0 drop-shadow-[0_30px_80px_rgba(209,254,73,0.18)]"
+              title={`Símbolo ${BRAND.name}`}
+              className="shrink-0 drop-shadow-[0_30px_60px_rgba(163,70,42,0.25)]"
             />
           </div>
         </section>
@@ -208,29 +199,29 @@ export default function BrandPage() {
         {/* 01 — Nome */}
         <Section
           index="01 — Nome"
-          title="Noctiva"
-          kicker="Uma palavra, sete letras, legível em qualquer língua."
+          title="Idlora"
+          kicker="Uma palavra, seis letras, igual em qualquer língua. idlora.com."
         >
           <Reveal>
-            <p className="font-mono text-[clamp(28px,5vw,64px)] font-medium tracking-[-0.04em] text-ink">
-              <span className="text-ink">nocti</span>
+            <p className="font-serif text-[clamp(48px,7vw,96px)] leading-none text-ink">
+              <span>idl</span>
               <span className="text-ink-subdued">·</span>
-              <span className="text-action">va</span>
+              <span className="text-action">ora</span>
             </p>
           </Reveal>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {[
               {
-                k: "nox, noctis",
-                v: "Do latim: noite. É a unidade do negócio — cada noite vendida é receita, cada noite do hóspede é a experiência.",
+                k: "idle",
+                v: "Do inglês: em descanso, sem nada para fazer. É a promessa da estadia — aqui o tempo abranda.",
               },
               {
-                k: "-iva",
-                v: "De ativa e viva. Uma plataforma que trabalha enquanto dormes: sincroniza canais, envia e-mails, cobra, avisa.",
+                k: "-ora",
+                v: "De “hora” e “agora”: a hora de parar. Por trás, uma plataforma que trabalha sozinha — canais, pagamentos, check-in — para que isso aconteça.",
               },
               {
                 k: "Som",
-                v: "Nok-TEE-va. Três sílabas, acento claro, sem ambiguidade em português, inglês, espanhol ou francês.",
+                v: "i-DLÓ-ra. Três sílabas, acento claro, sem ambiguidade em português, inglês, espanhol ou francês.",
               },
             ].map((item, index) => (
               <Reveal key={item.k} delay={index * 80}>
@@ -251,7 +242,7 @@ export default function BrandPage() {
         <Section
           index="02 — Mote"
           title="O que dizemos"
-          kicker="O slogan vende a ideia. O mote explica o produto."
+          kicker="O slogan fala com o hóspede. O mote explica o produto a quem gere."
         >
           <div className="grid gap-4 md:grid-cols-2">
             <Reveal>
@@ -259,13 +250,13 @@ export default function BrandPage() {
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subdued">
                   Slogan
                 </p>
-                <p className="mt-6 text-[clamp(36px,4.5vw,60px)] font-semibold leading-[0.95] tracking-[-0.055em]">
-                  Cada noite
+                <p className="mt-6 font-serif text-[clamp(40px,5vw,68px)] leading-[0.95]">
+                  Fica mais
                   <br />
-                  <span className="text-action">conta.</span>
+                  <em className="text-action">um pouco.</em>
                 </p>
                 <p className="mt-6 font-mono text-[12px] text-ink-subdued">
-                  EN · Every night counts.
+                  EN · {BRAND.sloganEn}
                 </p>
               </div>
             </Reveal>
@@ -274,24 +265,27 @@ export default function BrandPage() {
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subdued">
                   Mote
                 </p>
-                <p className="mt-6 text-[clamp(28px,3.4vw,44px)] font-semibold leading-[1.02] tracking-[-0.05em]">
-                  O terminal do
+                <p className="mt-6 font-serif text-[clamp(32px,3.8vw,52px)] leading-[1.02]">
+                  Alojamento local,
                   <br />
-                  alojamento local.
+                  sem pressa.
                 </p>
                 <p className="mt-6 font-mono text-[12px] text-ink-subdued">
-                  EN · The terminal for short-term rentals.
+                  EN · {BRAND.mottoEn}
                 </p>
               </div>
             </Reveal>
           </div>
           <Reveal className="mt-4">
             <blockquote className="rounded-lg border border-border bg-gradient-to-br from-canvas to-surface-2 p-8 text-[18px] leading-relaxed text-ink-muted md:p-10 md:text-[22px]">
-              <span className="text-ink">Manifesto.</span> Gerir casas é gerir
-              um portfólio: ocupação, preço, canais, risco. Merecia as
-              ferramentas de uma mesa de trading — dados ao segundo, decisões
-              num clique, nada a esconder. A Noctiva junta reservas, hóspedes e
-              receita num só ecrã, para que cada noite renda o que vale.
+              <span className="font-serif text-[1.15em] text-ink">
+                Manifesto.
+              </span>{" "}
+              Uma boa estadia não se mede em noites vendidas, mas no momento em
+              que o hóspede pensa «podíamos ficar mais um dia». A Idlora trata
+              das reservas, dos canais, dos pagamentos e do check-in sozinha —
+              para que quem gere tenha tempo para receber, e quem chega tenha
+              tempo para ficar.
             </blockquote>
           </Reveal>
         </Section>
@@ -299,61 +293,68 @@ export default function BrandPage() {
         {/* 03 — Logótipo */}
         <Section
           index="03 — Logótipo"
-          title="Um traço, uma estrela"
-          kicker="O N desenha-se sem levantar a caneta. O último segmento sobe como uma curva de receita e termina numa estrela: a noite vendida."
+          title="Uma porta, uma luz"
+          kicker="Uma porta em arco: a casa. Lá dentro, um i minúsculo: o hóspede que chega. O ponto do i é a luz que deixamos acesa à espera dele."
         >
           <Reveal>
             <div className="relative grid place-items-center overflow-hidden rounded-lg border border-border bg-canvas py-16 shadow-card">
               <div
                 aria-hidden
-                className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:24px_24px]"
+                className="absolute inset-0 bg-[linear-gradient(rgba(29,26,22,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(29,26,22,0.05)_1px,transparent_1px)] bg-[size:24px_24px]"
               />
               <BrandMark size={220} animated className="relative" />
               <p className="absolute bottom-4 left-5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subdued">
-                Grelha 32 × 32 · raio 9 · traço 2,6
+                Grelha 32 × 32 · raio 9 · traço 2,4 · luz ⌀ 3,9
               </p>
             </div>
           </Reveal>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             <Reveal>
-              <div className="grid h-40 place-items-center rounded-lg border border-border bg-[#090b10]">
-                <BrandLogo size={36} wordClassName="text-[#eef1f6]" />
+              <div className="grid h-40 place-items-center rounded-lg border border-border bg-[#faf7f2]">
+                <BrandLogo size={36} wordClassName="text-[#1d1a16]" />
               </div>
               <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subdued">
-                Principal · sobre Noite
+                Principal · sobre Papel
               </p>
             </Reveal>
             <Reveal delay={80}>
               <div
-                className="grid h-40 place-items-center rounded-lg bg-[#eef1f6]"
+                className="grid h-40 place-items-center rounded-lg bg-[#1d1a16]"
                 style={
                   {
-                    "--nx-mark-bg": "#090b10",
-                    "--nx-mark-rim": "transparent",
+                    "--nx-mark-bg": "#faf7f2",
+                    "--nx-mark-ink": "#1d1a16",
+                    "--nx-mark-accent": "#a3462a",
                   } as React.CSSProperties
                 }
               >
-                <BrandLogo size={36} wordClassName="text-[#090b10]" />
+                <BrandLogo
+                  size={36}
+                  wordClassName="text-[#faf7f2] [&>span]:!text-[#e07a52]"
+                />
               </div>
               <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subdued">
-                Invertido · sobre Névoa
+                Invertido · sobre Tinta
               </p>
             </Reveal>
             <Reveal delay={160}>
               <div
-                className="grid h-40 place-items-center rounded-lg bg-[#d1fe49]"
+                className="grid h-40 place-items-center rounded-lg bg-[#a3462a]"
                 style={
                   {
-                    "--nx-mark-bg": "#0a0d06",
-                    "--nx-mark-rim": "transparent",
-                    "--nx-mark-accent": "#d1fe49",
+                    "--nx-mark-bg": "#faf7f2",
+                    "--nx-mark-ink": "#1d1a16",
+                    "--nx-mark-accent": "#a3462a",
                   } as React.CSSProperties
                 }
               >
-                <BrandLogo size={36} wordClassName="text-[#0a0d06]" />
+                <BrandLogo
+                  size={36}
+                  wordClassName="text-[#faf7f2] [&>span]:!text-[#faf7f2]"
+                />
               </div>
               <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subdued">
-                Campanha · sobre Sinal
+                Campanha · sobre Terracota
               </p>
             </Reveal>
           </div>
@@ -368,9 +369,9 @@ export default function BrandPage() {
                 </div>
               ))}
               <p className="ml-auto max-w-xs text-[13px] leading-relaxed text-ink-subdued">
-                Tamanho mínimo 16 px. Área de proteção igual à altura da estrela
-                à volta do símbolo. Nunca rodar, esticar nem trocar a cor da
-                estrela fora da paleta.
+                Tamanho mínimo 16 px. Área de proteção igual ao diâmetro da luz
+                à volta do símbolo. Nunca rodar, esticar nem trocar a cor da luz
+                fora da paleta.
               </p>
             </div>
           </Reveal>
@@ -379,17 +380,17 @@ export default function BrandPage() {
         {/* 04 — Cor */}
         <Section
           index="04 — Cor"
-          title="Noite e sinal"
-          kicker="Fundos profundos para os dados respirarem. Uma só cor de sinal para tudo o que é ação — se brilha, clica-se."
+          title="Papel e terracota"
+          kicker="Fundos de papel quente para os dados respirarem. Uma só cor de marca para tudo o que é ação — se é terracota, clica-se."
         >
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {COLORS.map((color, index) => (
               <Reveal key={color.name} delay={(index % 3) * 60}>
                 <div
-                  className="nx-card flex aspect-[4/3] flex-col justify-between rounded-lg border border-white/5 p-4"
+                  className="nx-card flex aspect-[4/3] flex-col justify-between rounded-lg border border-[#1d1a16]/10 p-4"
                   style={{ background: color.hex, color: color.ink }}
                 >
-                  <p className="text-[18px] font-semibold tracking-[-0.03em]">
+                  <p className="font-serif text-[22px] leading-none">
                     {color.name}
                   </p>
                   <div className="font-mono text-[11px] leading-relaxed opacity-80">
@@ -405,28 +406,31 @@ export default function BrandPage() {
         {/* 05 — Tipografia */}
         <Section
           index="05 — Tipografia"
-          title="Geist & Geist Mono"
-          kicker="Uma sans geométrica para ler depressa; uma mono para números que não dançam."
+          title="Instrument Serif & Inter Tight"
+          kicker="Uma serifada editorial para títulos — calma, de revista. Uma sans compacta para a interface, com algarismos tabulares nos números."
         >
           <Reveal>
             <div className="rounded-lg border border-border bg-canvas p-8 shadow-card">
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subdued">
-                Geist · Semibold · −5% tracking
+                Instrument Serif · Regular e Itálico · títulos
               </p>
-              <p className="mt-4 text-[clamp(44px,7vw,96px)] font-semibold leading-[0.9] tracking-[-0.06em]">
-                Aa Bb 0123
+              <p className="mt-4 font-serif text-[clamp(56px,8vw,120px)] leading-[0.9]">
+                Aa Bb <em className="text-action">0123</em>
               </p>
               <p className="mt-6 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
-                Reservas, hóspedes, canais, preços e receita. Geist Regular a 14
-                px para o corpo da interface; Semibold para títulos com tracking
-                negativo.
+                Títulos de página, secções e momentos de marca. O itálico em
+                terracota marca a palavra que importa: “Fica mais{" "}
+                <em className="font-serif text-[1.1em] text-action">
+                  um pouco.
+                </em>
+                ”
               </p>
             </div>
           </Reveal>
           <Reveal className="mt-4">
             <div className="rounded-lg border border-border bg-canvas p-8 shadow-card">
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-subdued">
-                Geist Mono · dados, etiquetas, códigos
+                Inter Tight · interface, etiquetas, dados
               </p>
               <div className="mt-5 grid gap-x-10 gap-y-3 font-mono text-[15px] tabular-nums sm:grid-cols-2">
                 <p className="flex justify-between border-b border-border pb-2">
@@ -453,8 +457,8 @@ export default function BrandPage() {
         {/* 06 — Interface */}
         <Section
           index="06 — Interface"
-          title="Mesa de operações"
-          kicker="Painéis escuros, números grandes, uma linha de luz onde o olhar deve ir. Valores ilustrativos."
+          title="Calma à superfície"
+          kicker="Papel claro, números grandes, um ponto de terracota onde o olhar deve ir. Valores ilustrativos."
         >
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
@@ -522,7 +526,7 @@ export default function BrandPage() {
               <Reveal key={item.name} delay={(index % 2) * 80}>
                 <div className="nx-card h-full rounded-lg border border-border bg-canvas p-6 shadow-card">
                   <div className="flex items-center justify-between">
-                    <p className="text-[18px] font-semibold tracking-[-0.03em]">
+                    <p className="font-serif text-[24px] leading-none">
                       {item.name}
                     </p>
                     <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-action">
@@ -548,7 +552,7 @@ export default function BrandPage() {
             {VOICE.map((item, index) => (
               <Reveal key={item.trait} delay={index * 80}>
                 <div className="h-full rounded-lg border border-border bg-canvas p-6 shadow-card">
-                  <p className="text-[22px] font-semibold tracking-[-0.04em] text-ink">
+                  <p className="font-serif text-[28px] leading-none text-ink">
                     {item.trait}
                   </p>
                   <p className="mt-3 text-[14px] leading-relaxed text-ink-muted">

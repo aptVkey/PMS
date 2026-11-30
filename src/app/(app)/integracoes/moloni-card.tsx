@@ -159,7 +159,7 @@ export function MoloniCard({
               <li>
                 Copia para aqui o <b>Developer ID</b> e o <b>Client Secret</b>,
                 guarda, e carrega em <b>Ligar ao Moloni</b>: entras no site do
-                Moloni e autorizas. A tua password nunca passa pela Noctiva.
+                Moloni e autorizas. A tua password nunca passa pela Idlora.
               </li>
             </ol>
 
@@ -504,7 +504,7 @@ function MoloniSettingsForm({ settings }: { settings: MoloniSettings }) {
           checked={form.auto_email}
           onChange={(value) => patch({ auto_email: value })}
           label="Enviar a fatura ao hóspede por email"
-          hint="O Moloni não envia pela API: a Noctiva envia o link do PDF pelo Resend (Integrações → Comunicação)."
+          hint="O Moloni não envia pela API: a Idlora envia o link do PDF pelo Resend (Integrações → Comunicação)."
         />
         <Toggle
           checked={form.auto_credit_note}
