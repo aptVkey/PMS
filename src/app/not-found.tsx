@@ -7,7 +7,7 @@ export default function NotFound() {
     <div className="nx-brand relative isolate flex min-h-svh flex-col bg-surface-1 px-5 text-ink">
       <div aria-hidden className="nx-ambient" />
       <header className="mx-auto w-full max-w-[1280px] py-6">
-        <BrandLogo size={28} wordClassName="text-ink" />
+        <BrandLogo size={28} mark={false} wordClassName="text-ink" />
       </header>
       <main className="nx-page mx-auto flex w-full max-w-[1280px] flex-1 flex-col justify-center pb-24">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-action">

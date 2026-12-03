@@ -72,15 +72,18 @@ export function BrandLogo({
   className = "",
   wordClassName = "",
   animated = false,
+  mark = true,
 }: {
   size?: number;
   className?: string;
   wordClassName?: string;
   animated?: boolean;
+  // false: só a palavra "Idlora.", sem o símbolo (usado na plataforma).
+  mark?: boolean;
 }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <BrandMark size={size} animated={animated} />
+      {mark && <BrandMark size={size} animated={animated} />}
       <span
         className={`font-serif leading-none tracking-[-0.01em] ${wordClassName}`}
         style={{ fontSize: size * 0.86 }}

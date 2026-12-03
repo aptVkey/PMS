@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BrandLogo, BrandMark } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/logo";
 import { BRAND } from "@/lib/brand";
 import { LoginForm } from "./login-form";
 
@@ -29,7 +29,7 @@ export default function LoginPage() {
           aria-hidden
           className="pointer-events-none absolute -right-40 top-1/2 h-[620px] w-[620px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(192,122,38,0.16),transparent_62%)] blur-2xl"
         />
-        <BrandLogo size={34} animated wordClassName="text-ink" />
+        <BrandLogo size={34} mark={false} wordClassName="text-ink" />
 
         <div className="relative max-w-xl">
           <p className="ui-eyebrow mb-6 font-mono text-[11px] uppercase tracking-[0.2em] text-action">
@@ -66,7 +66,7 @@ export default function LoginPage() {
       <section className="relative flex flex-1 items-center justify-center px-5 py-12">
         <div className="nx-page w-full max-w-sm">
           <div className="mb-10 md:hidden">
-            <BrandLogo size={32} animated wordClassName="text-ink" />
+            <BrandLogo size={32} mark={false} wordClassName="text-ink" />
             <p className="mt-6 font-serif text-[44px] leading-none">
               Fica mais <em className="text-action">um pouco.</em>
             </p>
@@ -84,10 +84,6 @@ export default function LoginPage() {
                 Entra para abrir o teu terminal de gestão.
               </p>
             </div>
-            <BrandMark
-              size={40}
-              className="hidden shrink-0 opacity-80 sm:block md:hidden"
-            />
           </div>
 
           <div className="relative rounded-lg border border-border bg-canvas/80 p-6 shadow-popover backdrop-blur-xl">

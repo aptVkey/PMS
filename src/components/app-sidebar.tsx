@@ -90,7 +90,7 @@ export function AppSidebar({
         className={`fixed inset-y-0 left-0 z-50 flex h-svh w-64 shrink-0 flex-col border-r border-border bg-canvas text-ink transition-[transform,visibility] duration-base ease-standard md:sticky md:top-0 md:z-30 md:visible md:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}>
         <div className="flex h-[72px] shrink-0 items-center justify-between px-5">
           <Link href="/" onClick={onNavigate} aria-label={`${BRAND.name} — Início`} className="rounded-md">
-            <BrandLogo size={30} wordClassName="text-ink" />
+            <BrandLogo size={30} mark={false} wordClassName="text-ink" />
           </Link>
           <button type="button" aria-label="Fechar navegação" onClick={onNavigate} className="flex h-9 w-9 items-center justify-center rounded-md text-ink-muted hover:bg-surface-2 hover:text-ink md:hidden"><X className="h-4 w-4" /></button>
         </div>

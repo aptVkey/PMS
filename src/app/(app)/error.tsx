@@ -1,7 +1,6 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { BrandMark } from "@/components/brand/logo";
 
 // Erro inesperado numa página da gestão: mantém o menu e permite tentar de novo.
 export default function AppError({
@@ -13,8 +12,7 @@ export default function AppError({
 }) {
   return (
     <div className="flex min-h-[60svh] flex-col items-center justify-center text-center">
-      <BrandMark size={56} />
-      <p className="mt-8 font-mono text-[10px] uppercase tracking-[0.18em] text-error">
+      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-error">
         Erro · {error.digest ?? "inesperado"}
       </p>
       <h1 className="mt-3 text-ink">Algo correu mal nesta página</h1>
